@@ -2,3 +2,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 本地维护工具、探针、截图和临时脚本，不进入仓库 / 不部署
+/work/

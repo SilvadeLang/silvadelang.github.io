@@ -121,6 +121,54 @@
       --serif-story: "Source Serif 4", "Noto Serif SC", Georgia, serif;
       /* 宋体（思源宋体）统一字重：想让大标题再细 / 再粗一点，只改这一个数就行（200~900） */
       --serif-weight: 400;
+
+      /*
+       * v3.0「果味」①：材质 token。
+       * 圆角、阴影、背景模糊与缓动曲线集中在这里微调；本阶段只收口现值，
+       * 不改变 1536×703 基准下的既有视觉。
+       */
+      --radius-sm: .62rem;
+      --radius-lg: .95rem;
+      --radius-pill: 999px;
+      --radius-circle: 50%;
+
+      --shadow-dialog: 0 1.5rem 4.5rem rgba(0, 0, 0, .38);
+      --shadow-index: 0 22px 48px rgba(11, 27, 38, .2);
+      --shadow-stack: 0 16px 34px rgba(11, 27, 38, .2);
+      --shadow-stack-subtle: 0 6px 12px rgba(11, 27, 38, .16);
+      --shadow-selection: inset 0 0 0 1px var(--ice-strong);
+      --shadow-aim-start: 0 0 0 2px rgba(112, 215, 239, .6);
+      --shadow-aim-mid: 0 0 0 2px rgba(112, 215, 239, .32);
+      --shadow-aim-end: 0 0 0 2px rgba(112, 215, 239, 0);
+      --shadow-popover: 0 1rem 2.8rem rgba(0, 0, 0, .32);
+      --shadow-menu: 0 18px 42px rgba(0, 0, 0, .45);
+      --shadow-detail-control: 0 2px 10px rgba(11, 27, 38, .16);
+
+      --blur-backdrop: 14px;
+
+      --ease-default: ease;
+      --ease-out: ease-out;
+      --ease-ui: cubic-bezier(.22, .8, .28, 1);
+      --ease-exit: cubic-bezier(.4, 0, .75, 1);
+      --ease-stage: cubic-bezier(.12, .84, .22, 1);
+      --ease-gallery-step: cubic-bezier(.22, 1.18, .38, 1);
+      --ease-lift: cubic-bezier(.2, .8, .2, 1);
+      --ease-spring: cubic-bezier(.2, 1.8, .35, 1);
+      --ease-spring-soft: cubic-bezier(.22, 1.22, .36, 1);
+      --ease-page-turn: cubic-bezier(.44, .45, .25, 1.14);
+
+      /* v3.0「果味」③：精致细节。 */
+      --scrollbar-size: .42rem;
+      --scrollbar-track-on-dark: rgba(238, 243, 246, .06);
+      --scrollbar-thumb-on-dark: rgba(181, 210, 225, .4);
+      --scrollbar-thumb-on-dark-hover: rgba(112, 215, 239, .72);
+      --scrollbar-track-on-light: rgba(11, 27, 38, .06);
+      --scrollbar-thumb-on-light: rgba(11, 27, 38, .36);
+      --scrollbar-thumb-on-light-hover: rgba(37, 189, 226, .62);
+      --focus-ring-width: 2px;
+      --focus-ring-offset: 3px;
+      --focus-ring-color: var(--ice-strong);
+      --image-fade-duration: .36s;
     }
 
     * { box-sizing: border-box; }
@@ -152,7 +200,23 @@
     }
     a { color: inherit; text-decoration: none; }
     img, video { display: block; max-width: 100%; }
+    img.image-fade-pending { opacity: 0; }
+    img.image-fade-ready {
+      opacity: 1;
+      transition: opacity var(--image-fade-duration) var(--ease-out);
+    }
     button { font: inherit; }
+    :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+      outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+      outline-offset: var(--focus-ring-offset) !important;
+    }
+    .gallery-tile:focus-visible {
+      outline-offset: -3px !important;
+    }
+    button,
+    [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+    }
     /*
      * 斜向上的小箭头统一用内联 SVG（<svg class="arrow-ne">）画。
      * 原来用的是字符 ↗：iOS 会把它替换成彩色的 emoji 方块，所以不再用字体字形。
@@ -202,7 +266,7 @@
       display: grid;
       place-items: center;
       border: 1px solid var(--ice);
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       color: var(--ice);
       font-size: .8rem;
       letter-spacing: 0;
@@ -222,7 +286,7 @@
       transform-origin: center;
       backface-visibility: hidden;
       will-change: transform;
-      transition: color .18s ease, transform .18s ease;
+      transition: color .18s var(--ease-default), transform .18s var(--ease-default);
     }
         .topnav a:focus-visible {
     color: var(--ice);
@@ -233,6 +297,16 @@
       color: var(--ice);
       transform: translateZ(0) scale(1.055);
       }
+    }
+    /* QQ 卡片只需要一个干净二维码；内容超高时仍可滚动，但不画轨道和滑块。 */
+    #qq-popover {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #qq-popover::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
     .topnav a.is-active {
       color: var(--ice);
@@ -270,7 +344,7 @@
       opacity: 0;
       filter: saturate(.84) contrast(1.04);
       background: #0b151d;
-      transition: opacity .35s ease;
+      transition: opacity .35s var(--ease-default);
       transform: none;
     }
     .hero-video.is-ready {
@@ -316,6 +390,21 @@
       width: min(1250px, 100%);
       margin: 0 auto;
       padding: clamp(8rem, 19vh, 13rem) clamp(1.3rem, 6vw, 6rem) clamp(4rem, 10vh, 7rem);
+    }
+    /*
+     * 桌面整页翻页在文档起点 / 终点会撞到 scrollTo 边界，无法继续越过再回弹。
+     * 翻页脚本把被浏览器裁掉的理论过冲量实时写到 --edge-overshoot，
+     * 只移动内容层、不移动页面背景，让过量位移发生在滑动过程中。
+     */
+    @media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+      .hero.is-edge-motion .hero-content,
+      .hero.is-edge-motion .scroll-cue,
+      .social.is-edge-motion > .section-inner,
+      .social.is-edge-motion > .site-legal {
+        transform: translate3d(0, var(--edge-overshoot, 0px), 0);
+        transition: none;
+        will-change: transform;
+      }
     }
     .eyebrow {
       display: inline-flex;
@@ -416,15 +505,15 @@
       display: grid;
       place-items: center;
       border: 1px solid rgba(112, 215, 239, .75);
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: rgba(7, 16, 23, .72);
       color: var(--ice);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
       transform: translateY(.6rem);
-      transition: opacity .22s ease, transform .22s ease, background .22s ease, color .22s ease;
-      backdrop-filter: blur(14px);
+      transition: opacity .22s var(--ease-default), transform .22s var(--ease-default), background .22s var(--ease-default), color .22s var(--ease-default);
+      backdrop-filter: blur(var(--blur-backdrop));
     }
     .home-return.is-visible {
       opacity: 1;
@@ -505,6 +594,22 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .poly-bg { will-change: auto; }
+      .story-dialog,
+      .suit-set-stack img,
+      .suit-set-stack-slot,
+      .social-popover,
+      .topbar-menu {
+        transition-duration: .01ms !important;
+      }
+      img.image-fade-ready {
+        transition-duration: .01ms !important;
+      }
+      .gallery-level.is-active,
+      .gallery-tile,
+      .gallery-overview.is-open {
+        animation-duration: .01ms !important;
+        animation-delay: 0ms !important;
+      }
     }
     /*
      * 手机档静态底色（2026-09-17 定稿）
@@ -649,7 +754,7 @@
       font-weight: 700;
       letter-spacing: .14em;
       text-transform: uppercase;
-      transition: background .2s ease, border-color .2s ease, color .2s ease;
+      transition: background .2s var(--ease-default), border-color .2s var(--ease-default), color .2s var(--ease-default);
     }
     /*
      * 切语言时只有按钮中间的文字淡出、淡入（时长与设定页正文的 .22s 一致），
@@ -657,7 +762,7 @@
      */
     .lang-toggle-label {
       display: inline-block;
-      transition: opacity .22s ease;
+      transition: opacity .22s var(--ease-default);
     }
     .lang-toggle.is-swapping .lang-toggle-label { opacity: 0; }
         .lang-toggle:focus-visible {
@@ -705,7 +810,7 @@
       position: relative;
       cursor: pointer;
       background: transparent;
-      transition: background .26s ease;
+      transition: background .26s var(--ease-default);
     }
     /* 原来的 ::after 文案搬进了真实元素，好把箭头换成内联 SVG */
     .timeline-story-trigger .story-trigger-cta {
@@ -738,7 +843,7 @@
     .timeline-story-trigger h3,
     .timeline-story-trigger p {
       transform-origin: left center;
-      transition: transform .26s ease;
+      transition: transform .26s var(--ease-default);
     }
     .timeline-story-trigger:focus-visible {
       outline: none;
@@ -776,13 +881,13 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity .28s ease, visibility .28s step-end;
+      transition: opacity .28s var(--ease-default), visibility .28s step-end;
     }
     .story-modal.is-open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transition: opacity .28s ease;
+      transition: opacity .28s var(--ease-default);
     }
     .story-dialog {
       position: relative;
@@ -802,10 +907,10 @@
       background:
         linear-gradient(rgba(248, 252, 253, .64), rgba(248, 252, 253, .74)),
         url("assets/icefield-dialog.jpg") center / cover no-repeat;
-      box-shadow: 0 1.5rem 4.5rem rgba(0, 0, 0, .38);
-      transform: translateY(1.1rem) scale(.985);
+      box-shadow: var(--shadow-dialog);
+      transform: translateY(1.25rem) scale(.97);
       will-change: transform;
-      transition: transform .3s ease;
+      transition: transform .46s var(--ease-spring);
     }
     .story-modal.is-open .story-dialog { transform: translateY(0) scale(1); }
     .story-modal[data-story-modal="helyon"] .story-dialog {
@@ -846,7 +951,7 @@
       font-variant-numeric: lining-nums;
       line-height: 1.08;
       /* 切中英文时标题跟着正文一起淡出/淡入，时长与正文一致 */
-      transition: opacity .24s ease, transform .24s ease;
+      transition: opacity .24s var(--ease-default), transform .24s var(--ease-default);
     }
     .story-dialog h2.is-switching { opacity: 0; transform: translateY(.35rem); }
     .story-actions {
@@ -865,7 +970,7 @@
       font-weight: 700;
       letter-spacing: .12em;
       text-transform: uppercase;
-      transition: border-color .2s ease, background .2s ease, color .2s ease;
+      transition: border-color .2s var(--ease-default), background .2s var(--ease-default), color .2s var(--ease-default);
     }
     /* 同上：弹窗里的 中文 / ENGLISH 只让文字淡出、淡入（.24s，和正文同步），按钮本体不参与动画 */
     .story-language .lang-toggle-label { transition-duration: .24s; }
@@ -911,8 +1016,8 @@
     }
     .story-copy {
       display: none;
-      animation: story-copy-in .24s ease;
-      transition: opacity .24s ease, transform .24s ease;
+      animation: story-copy-in .24s var(--ease-default);
+      transition: opacity .24s var(--ease-default), transform .24s var(--ease-default);
     }
     .story-copy.is-active { display: block; }
     /*
@@ -937,7 +1042,7 @@
     [data-lore-zh][data-lore-en] {
       opacity: 1;
       transform: translateY(0);
-      transition: opacity .22s ease, transform .22s ease;
+      transition: opacity .22s var(--ease-default), transform .22s var(--ease-default);
     }
     [data-lore-zh][data-lore-en].is-switching {
       opacity: 0;
@@ -1044,7 +1149,7 @@
       display: grid;
       grid-template-rows: minmax(0, 1fr);
       height: 100%;
-      animation: gallery-level-in .42s cubic-bezier(.22, .8, .28, 1) both;
+      animation: gallery-level-in .42s var(--ease-ui) both;
     }
     /* 第三层多一行"画师 / 合委人"，固定贴在图片下方（这一行不随横滑移动） */
     .gallery-level.is-active[data-gallery-level="detail"] { grid-template-rows: minmax(0, 1fr) auto; }
@@ -1105,7 +1210,7 @@
       place-items: center;
       padding: 0;
       border: 1px solid rgba(11, 27, 38, .22);
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: rgba(238, 243, 246, .92);
       color: #16262f;
       cursor: pointer;
@@ -1113,7 +1218,7 @@
        * opacity 是给手机端"二 / 三层来回切，返回键淡出 → 落位 → 淡入"用的（见 .is-nav-shift）：
        * 两个位置差多少跟机身高度有关，直接挪过去就是原地跳一下。
        */
-      transition: background .2s ease, color .2s ease, border-color .2s ease, opacity .18s ease;
+      transition: background .2s var(--ease-default), color .2s var(--ease-default), border-color .2s var(--ease-default), opacity .18s var(--ease-default);
     }
         .gallery-nav:focus-visible {
     border-color: var(--ice-strong);
@@ -1131,7 +1236,7 @@
     }
     .gallery-nav-icon {
       grid-area: 1 / 1;
-      transition: opacity .26s ease, transform .26s ease;
+      transition: opacity .26s var(--ease-default), transform .26s var(--ease-default);
     }
     .gallery-nav-icon[data-icon="menu"] {
       /*
@@ -1187,13 +1292,13 @@
       padding: .9rem;
       background: rgba(240, 245, 248, .97);
       border: 1px solid rgba(11, 27, 38, .16);
-      box-shadow: 0 22px 48px rgba(11, 27, 38, .2);
+      box-shadow: var(--shadow-index);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
       transform: translateY(-.55rem) scale(.97);
       transform-origin: top left;
-      transition: opacity .24s ease, transform .28s cubic-bezier(.22, .8, .28, 1), visibility .28s;
+      transition: opacity .24s var(--ease-default), transform .28s var(--ease-ui), visibility .28s;
     }
     .gallery-index.is-open {
       opacity: 1;
@@ -1228,11 +1333,11 @@
     }
     .gallery-index-list::-webkit-scrollbar-track {
       background: rgba(11, 27, 38, .1);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
     }
     .gallery-index-list::-webkit-scrollbar-thumb {
       background: rgba(11, 27, 38, .45);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
     }
     .gallery-index-item {
       display: flex;
@@ -1247,7 +1352,7 @@
       font: inherit;
       text-align: left;
       cursor: pointer;
-      transition: background .28s ease, border-color .28s ease;
+      transition: background .28s var(--ease-default), border-color .28s var(--ease-default);
     }
         .gallery-index-item:focus-visible {
     border-color: rgba(11, 27, 38, .2);
@@ -1309,7 +1414,7 @@
       width: 100%;
       height: 100%;
       transform: translate(var(--tx, 0), var(--ty, 0));
-      transition: transform .5s cubic-bezier(.22, .8, .28, 1), box-shadow .4s ease;
+      transition: transform .56s var(--ease-spring), box-shadow .4s var(--ease-default);
     }
     .suit-set-stack img {
       object-fit: cover;
@@ -1320,7 +1425,7 @@
       object-position: var(--stack-focus-wide, 50% 50%);
       background: #9caeb7;
       border: 1px solid rgba(11, 27, 38, .22);
-      box-shadow: 0 16px 34px rgba(11, 27, 38, .2);
+      box-shadow: var(--shadow-stack);
     }
     /* 还没放图的堆叠层：灰框占位 */
     .suit-set-stack-slot {
@@ -1394,12 +1499,87 @@
       background: #9caeb7;
       overflow: hidden;
       cursor: pointer;
-      animation: gallery-tile-in .52s cubic-bezier(.22, .8, .28, 1) both;
+      animation: gallery-tile-in .52s var(--ease-ui) both;
       animation-delay: calc(var(--i, 0) * 26ms);
     }
     @keyframes gallery-tile-in {
       from { opacity: 0; transform: translateY(.9rem) scale(.96); }
       to { opacity: 1; transform: none; }
+    }
+    /*
+     * 桌面端第二层的"从左到右弹出一串再回弹"。
+     * 所有 thumbs 在进入本页时已经预先下载并解码；点开时先建 tile 外壳，
+     * 图片分批挂入，弹簧动画按 26ms 从左向右依次铺开。
+     * 手机端继续使用正式版的 .52s 入场，不改手感。
+     */
+    @media (min-width: 801px) {
+      .gallery-shell .gallery-tile {
+        animation: gallery-tile-spring-in .62s linear both;
+        animation-delay: calc(var(--i, 0) * 26ms);
+      }
+      @keyframes gallery-tile-spring-in {
+        0% { opacity: 0; transform: translateY(1rem) scale(.92); }
+        14% { opacity: .55; transform: translateY(.72rem) scale(.98); }
+        28% { opacity: 1; transform: translateY(.38rem) scale(1.02); }
+        42% { opacity: 1; transform: translateY(.08rem) scale(1.035); }
+        56% { opacity: 1; transform: translateY(-.08rem) scale(1.035); }
+        70% { opacity: 1; transform: translateY(-.02rem) scale(1.022); }
+        84% { opacity: 1; transform: translateY(.02rem) scale(1.008); }
+        94% { opacity: 1; transform: translateY(0) scale(.999); }
+        100% { opacity: 1; transform: none; }
+      }
+      .gallery-shell.is-no-tile-intro .gallery-tile { animation: none; }
+
+      /*
+       * Dynamic wallpapers: keep the quicker response, then restore enough travel
+       * to read as a deliberate first-to-second-level transition.
+       */
+      .works .gallery-shell[data-layout="wallpaper"] .gallery-level.is-active[data-gallery-level="grid"] {
+        animation: gallery-wallpaper-level-in .36s var(--ease-ui) both;
+      }
+      .gallery-shell[data-layout="wallpaper"] .gallery-tile {
+        animation: none;
+      }
+      .gallery-shell[data-layout="wallpaper"] .gallery-tile.is-wallpaper-intro-pending {
+        opacity: 0;
+        will-change: translate, scale, opacity;
+      }
+      .gallery-shell[data-layout="wallpaper"] .gallery-tile.is-wallpaper-intro {
+        /*
+         * translate / scale / opacity 分开走：三个属性都能交给合成器，
+         * 每条曲线中间不再重新套一次 ease-ui，避免多段缓动衔接处出现一顿一顿的节奏。
+         */
+        animation:
+          gallery-wallpaper-tile-lift .54s linear(
+            0, .035 4%, .14 10%, .42 20%, .68 30%, .89 40%, 1 50%,
+            1.045 55%, 1.073 60%, 1.072 64%, 1.052 70%, 1.033 76%,
+            1.012 82%, .992 88%, .985 91%, .994 95%, 1
+          ) both,
+          gallery-wallpaper-tile-scale .54s linear(
+            0, .025 4%, .12 10%, .45 20%, .81 30%, 1.11 40%, 1.343 48%,
+            1.43 54%, 1.457 60%, 1.446 64%, 1.385 70%, 1.27 76%,
+            1.13 82%, 1.045 88%, 1.012 93%, 1
+          ) both,
+          gallery-wallpaper-tile-fade .26s var(--ease-out) both;
+        animation-delay: calc(var(--i, 0) * 22ms);
+        will-change: translate, scale, opacity;
+      }
+      @keyframes gallery-wallpaper-level-in {
+        from { opacity: 0; transform: translateY(.5rem); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes gallery-wallpaper-tile-lift {
+        from { translate: 0 .75rem; }
+        to { translate: 0 0; }
+      }
+      @keyframes gallery-wallpaper-tile-scale {
+        from { scale: .965; }
+        to { scale: 1; }
+      }
+      @keyframes gallery-wallpaper-tile-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
     }
     .gallery-tile img {
       position: absolute;
@@ -1414,7 +1594,7 @@
        */
       transform: scale(var(--tile-zoom, 1));
       transform-origin: var(--tile-zoom-origin, 50% 50%);
-      transition: transform .55s ease;
+      transition: transform .55s var(--ease-default);
     }
         @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-tile:hover img { transform: scale(calc(var(--tile-zoom, 1) * 1.06));
@@ -1428,7 +1608,7 @@
      * 但首次翻到这一页时浏览器要为它多画一遍模糊。兽装页保持原来的立体感，不跟着改。
      */
     .gallery-shell[data-gallery="commissions"] .suit-set-stack img {
-      box-shadow: 0 6px 12px rgba(11, 27, 38, .16);
+      box-shadow: var(--shadow-stack-subtle);
       border-color: rgba(11, 27, 38, .12);
     }
 
@@ -1509,7 +1689,7 @@
       letter-spacing: .12em;
       opacity: 0;
       transform: translateY(.3rem);
-      transition: opacity .22s ease, transform .22s ease;
+      transition: opacity .22s var(--ease-default), transform .22s var(--ease-default);
     }
     /* 略放大：整卡悬停 / 键盘聚焦时生效 */
         .gallery-shell[data-layout="wallpaper"] .gallery-tile:focus-visible img { transform: scale(1.045);
@@ -1574,7 +1754,7 @@
     }
     /* 退回第一层时，这行提示向左滑出（而不是直接消失） */
     .gallery-hint.is-leaving {
-      animation: gallery-hint-out .3s cubic-bezier(.4, 0, .75, 1) both;
+      animation: gallery-hint-out .3s var(--ease-exit) both;
     }
     @keyframes gallery-hint-out {
       from { opacity: 1; transform: translateY(-50%) translateX(0); }
@@ -1600,12 +1780,12 @@
       height: 2.2rem;
       padding: 0;
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: rgba(238, 243, 246, .06);
       color: var(--ice);
       font: inherit;
       cursor: pointer;
-      transition: background .22s ease, color .22s ease;
+      transition: background .22s var(--ease-default), color .22s var(--ease-default);
     }
     /* 正圆里放一个四宫格图标（四块小方块，Windows 那种），不是一个整方块 */
     .gallery-overview-toggle::before {
@@ -1651,15 +1831,15 @@
     .gallery-overview.is-open {
       display: grid;
       grid-template-rows: auto minmax(0, 1fr);
-      animation: gallery-overview-in .26s cubic-bezier(.22, .8, .28, 1) both;
+      animation: gallery-overview-in .34s var(--ease-spring) both;
     }
     @keyframes gallery-overview-in {
-      from { opacity: 0; transform: translateY(.6rem); }
+      from { opacity: 0; transform: translateY(.75rem) scale(.985); }
       to { opacity: 1; transform: none; }
     }
     /* 关闭也走一段动画：先浮出，动画结束再真正 display: none */
     .gallery-overview.is-open.is-closing {
-      animation: gallery-overview-out .22s cubic-bezier(.4, 0, .75, 1) both;
+      animation: gallery-overview-out .22s var(--ease-exit) both;
     }
     @keyframes gallery-overview-out {
       from { opacity: 1; transform: translateY(0); }
@@ -1687,11 +1867,11 @@
       height: 1.85rem;
       padding: 0;
       border: 1px solid rgba(181, 210, 225, .38);
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: rgba(238, 243, 246, .06);
       color: var(--paper);
       cursor: pointer;
-      transition: border-color .22s ease, background .22s ease, color .22s ease;
+      transition: border-color .22s var(--ease-default), background .22s var(--ease-default), color .22s var(--ease-default);
     }
     .gallery-overview-close svg {
       display: block;
@@ -1760,14 +1940,14 @@
       overflow: hidden;
       border: 1px solid rgba(181, 210, 225, .18);
       background: rgba(238, 243, 246, .04);
-      transition: border-color .22s ease;
+      transition: border-color .22s var(--ease-default);
     }
     .gallery-overview-thumb img {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform .3s ease;
+      transition: transform .3s var(--ease-default);
     }
     .gallery-overview-index {
       position: absolute;
@@ -1800,7 +1980,7 @@
     }
     .gallery-overview-item.is-current .gallery-overview-thumb {
       border-color: var(--ice-strong);
-      box-shadow: inset 0 0 0 1px var(--ice-strong);
+      box-shadow: var(--shadow-selection);
     }
     .gallery-overview-item.is-current .gallery-overview-name { color: var(--ice); }
     .gallery-overview-item:focus-visible { outline: 2px solid var(--ice-strong); outline-offset: 2px; }
@@ -1811,12 +1991,12 @@
       border-color: var(--ice-strong);
     }
     .gallery-tile.is-aimed .gallery-tile-frame {
-      animation: gallery-aim-pulse 1.5s ease both;
+      animation: gallery-aim-pulse 1.5s var(--ease-default) both;
     }
     @keyframes gallery-aim-pulse {
-      0% { box-shadow: 0 0 0 2px rgba(112, 215, 239, .6); }
-      70% { box-shadow: 0 0 0 2px rgba(112, 215, 239, .32); }
-      100% { box-shadow: 0 0 0 2px rgba(112, 215, 239, 0); }
+      0% { box-shadow: var(--shadow-aim-start); }
+      70% { box-shadow: var(--shadow-aim-mid); }
+      100% { box-shadow: var(--shadow-aim-end); }
     }
 
     .gallery-detail-rail { gap: .9rem; scroll-snap-type: x mandatory; }
@@ -1868,7 +2048,7 @@
     .gallery-slide-meta i { font-style: normal; }
     /* 换图时：画师名淡出/淡入，Co-commissioner 整段淡出/淡入（它因为名字长短移位的那一下正好是看不见的），Artist 标签不参与 */
     .gallery-slide-meta i,
-    .gallery-slide-meta [data-meta-row="commissioner"] { transition: opacity .18s ease; }
+    .gallery-slide-meta [data-meta-row="commissioner"] { transition: opacity .18s var(--ease-default); }
     .gallery-slide-meta.is-switching i,
     .gallery-slide-meta.is-switching [data-meta-row="commissioner"] { opacity: 0; }
     .gallery-slide-meta b {
@@ -1904,13 +2084,13 @@
       display: grid;
       place-items: center;
       border: 1px solid rgba(11, 27, 38, .22);
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: rgba(238, 243, 246, .9);
       color: #16262f;
       font-size: 1.05rem;
       line-height: 1;
       cursor: pointer;
-      transition: background .18s ease, color .18s ease, border-color .18s ease, opacity .22s ease;
+      transition: background .18s var(--ease-default), color .18s var(--ease-default), border-color .18s var(--ease-default), opacity .22s var(--ease-default);
     }
     .gallery-arrow[data-gallery-prev] { grid-column: 1; }
     .gallery-arrow[data-gallery-next] { grid-column: 3; }
@@ -1987,7 +2167,7 @@
       transform: translate3d(0, 7rem, 0);
       opacity: 0;
       will-change: transform, opacity;
-      transition: transform 900ms cubic-bezier(.12, .84, .22, 1), opacity 480ms ease-out;
+      transition: transform 900ms var(--ease-stage), opacity 480ms var(--ease-out);
     }
     .social-watermark.is-in {
       transform: translate3d(0, 0, 0);
@@ -2009,7 +2189,7 @@
       padding: 1.2rem;
       color: #a7b8c1;
       cursor: pointer;
-      transition: color .25s ease, background-color .25s ease;
+      transition: color .25s var(--ease-default), background-color .25s var(--ease-default);
     }
     .social-link + .social-link { border-left: 1px solid var(--line); }
         .social-link.is-popover-open { color: var(--ink); background: var(--ice);
@@ -2054,7 +2234,7 @@
       letter-spacing: .12em;
       opacity: 0;
       transform: translateY(.35rem);
-      transition: opacity .22s ease, transform .22s ease;
+      transition: opacity .22s var(--ease-default), transform .22s var(--ease-default);
     }
         .social-link[data-social="bilibili"]:focus-visible .social-link-cta,
         .social-link[data-social="x"]:focus-visible .social-link-cta {
@@ -2088,7 +2268,7 @@
     @media (hover: hover) and (min-width: 801px) and (max-width: 1244px) {
       .social-link[data-social="bilibili"] > strong,
       .social-link[data-social="x"] > strong {
-        transition: transform .24s cubic-bezier(.22, .8, .28, 1);
+        transition: transform .24s var(--ease-ui);
       }
       html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="bilibili"]:hover > strong,
       html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="x"]:hover > strong,
@@ -2106,7 +2286,7 @@
       padding: .7rem;
       border: 1px solid rgba(112, 215, 239, .65);
       background: rgba(238, 243, 246, .97);
-      box-shadow: 0 1rem 2.8rem rgba(0, 0, 0, .32);
+      box-shadow: var(--shadow-popover);
       color: var(--ink);
       opacity: 0;
       pointer-events: none;
@@ -2114,7 +2294,7 @@
       overflow: auto;
       transform: translateY(-.25rem) scale(.72);
       transform-origin: center top;
-      transition: opacity .24s ease, transform .24s cubic-bezier(.2, .8, .2, 1);
+      transition: opacity .24s var(--ease-default), transform .3s var(--ease-spring);
     }
     .social-popover.is-open {
       opacity: 1;
@@ -2249,7 +2429,7 @@
       }
     }
 
-    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease-default), transform .7s var(--ease-default); }
     .reveal.is-visible { opacity: 1; transform: none; }
 
     @media (max-width: 800px) {
@@ -2301,7 +2481,7 @@
       .lore .section-heading.reveal > div:first-child {
         opacity: 0;
         transform: translate3d(0, 14px, 0);
-        transition: opacity .5s ease, transform .5s ease;
+        transition: opacity .5s var(--ease-default), transform .5s var(--ease-default);
       }
       .lore .section-heading.reveal.is-visible > div:first-child {
         opacity: 1;
@@ -2354,7 +2534,7 @@
         cursor: pointer;
         /* 灰条整条是"无操作"，这里单独把按钮放回可点状态 */
         pointer-events: auto;
-        transition: color .2s ease;
+        transition: color .2s var(--ease-default);
       }
       .topbar-menu-toggle.is-tapping,
       .topbar-menu-toggle[aria-expanded="true"] { color: var(--ice); }
@@ -2384,9 +2564,9 @@
         min-width: 11.5rem;
         padding: .45rem .3rem;
         border: 1px solid rgba(181, 210, 225, .22);
-        border-radius: .95rem;
+        border-radius: var(--radius-lg);
         background: rgba(9, 17, 24, .97);
-        box-shadow: 0 18px 42px rgba(0, 0, 0, .45);
+        box-shadow: var(--shadow-menu);
         color: var(--paper);
         font-size: .68rem;
         letter-spacing: .16em;
@@ -2394,7 +2574,7 @@
         opacity: 0;
         visibility: hidden;
         transform: translateY(-.55rem);
-        transition: opacity .24s ease, transform .24s ease, visibility .24s;
+        transition: opacity .24s var(--ease-default), transform .3s var(--ease-spring), visibility .3s;
         pointer-events: none;
       }
       .topbar-menu.is-open {
@@ -2405,9 +2585,9 @@
       }
       .topbar-menu a {
         padding: .62rem .85rem;
-        border-radius: .62rem;
+        border-radius: var(--radius-sm);
         font-weight: 700;
-        transition: color .18s ease, background .18s ease;
+        transition: color .18s var(--ease-default), background .18s var(--ease-default);
       }
       .topbar-menu a.is-active { color: var(--ice); }
       /*
@@ -2557,11 +2737,11 @@
       .gallery-rail::-webkit-scrollbar { display: block; height: .35rem; }
       .gallery-rail::-webkit-scrollbar-track {
         background: rgba(11, 27, 38, .16);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
       }
       .gallery-rail::-webkit-scrollbar-thumb {
         background: rgba(11, 27, 38, .55);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
       }
       /*
        * 横滑流畅度：手指拖动和惯性滑行的那零点几秒里，页面每帧都在重画，
@@ -2787,7 +2967,7 @@
         border-color: rgba(11, 27, 38, .2);
         background: rgba(238, 243, 246, .66);
         color: #16262f;
-        box-shadow: 0 2px 10px rgba(11, 27, 38, .16);
+        box-shadow: var(--shadow-detail-control);
         transform: translateY(-50%);
       }
       .gallery-shell[data-level="detail"] .gallery-arrow::before {
@@ -2972,7 +3152,7 @@
        * 以前是每帧来回改 transition 内联样式，松手复位那一下偶尔会被吃掉动画。
        */
       .gallery-shell[data-level="detail"] .gallery-slide-image img {
-        transition: transform .24s cubic-bezier(.22, .8, .28, 1);
+        transition: transform .24s var(--ease-ui);
       }
       .gallery-shell[data-level="detail"] .gallery-slide-image img.is-pinching {
         transition: none;
@@ -3358,7 +3538,7 @@
         row-gap: .35rem;
         padding: clamp(1rem, 2.6vh, 1.5rem) clamp(1.6rem, 3vw, 2.8rem) clamp(.5rem, 1.4vh, .9rem);
         background: rgba(6, 14, 20, .94);
-        animation: gallery-focus-in .3s ease both;
+        animation: gallery-focus-in .3s var(--ease-default) both;
       }
       @keyframes gallery-focus-in {
         from { opacity: 0; }
@@ -3388,7 +3568,7 @@
        */
       @media (hover: hover) and (pointer: fine) {
         .gallery-shell[data-level="detail"] .gallery-slide-image img {
-          transition: transform .22s cubic-bezier(.22, .8, .28, 1);
+          transition: transform .22s var(--ease-ui);
           /* 放大后可以拖动：别让浏览器启动原生图片拖拽 / 文字选择抢手 */
           -webkit-user-drag: none;
           user-select: none;
@@ -3451,7 +3631,7 @@
       .gallery-rail::-webkit-scrollbar-track { background: rgba(11, 27, 38, .1); }
       .gallery-rail::-webkit-scrollbar-thumb {
         background: rgba(11, 27, 38, .5);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
       }
             @media (hover: hover) {
         html:not(.is-touch-input):not(.is-scrolling) .gallery-rail::-webkit-scrollbar-thumb:hover { background: rgba(11, 27, 38, .7);
@@ -3519,57 +3699,95 @@
     }
 
     /*
-     * 触摸端的按钮反馈：按下时出现和桌面悬停同款的天蓝底，
-     * 手指抬起后靠各按钮原本的 transition 渐变复原，不会一直蓝着。
-     * 悬停规则已经整体收进 @media (hover: hover)，手机上不会再残留 hover 态。
+     * 精致滚动条：横向相册、相册目录、总览、故事正文和社媒弹层共用同一尺寸。
+     * 暗底用浅银蓝，浅底用深灰蓝；chromium 用 background-clip 让滑块内部留一点内缩。
      */
-    .lang-toggle:active,
-    .lang-toggle.is-tapping,
-    .story-language:active,
-    .story-language.is-tapping,
-    .story-close:active,
-    .story-close.is-tapping {
-      border-color: var(--ice-strong);
-      background: var(--ice);
-      outline: none;
+    .gallery-rail,
+    .gallery-index-list,
+    .gallery-overview-grid,
+    .story-dialog-body,
+    .social-popover {
+      scrollbar-width: thin;
     }
-    .gallery-index-item:active,
-    .gallery-index-item.is-tapping {
-      border-color: rgba(11, 27, 38, .2);
-      background: rgba(11, 27, 38, .06);
-      outline: none;
+    .gallery-index-list::-webkit-scrollbar,
+    .gallery-overview-grid::-webkit-scrollbar,
+    .story-dialog-body::-webkit-scrollbar,
+    .social-popover::-webkit-scrollbar {
+      display: block;
+      width: var(--scrollbar-size);
+      height: var(--scrollbar-size);
     }
-    .gallery-nav:active,
-    .gallery-nav.is-tapping,
-    .gallery-arrow:active:not(:disabled),
-    .gallery-arrow.is-tapping:not(:disabled) {
-      border-color: var(--ice-strong);
-      background: var(--ice-strong);
-      color: #fff;
-      outline: none;
+    @media (min-width: 801px) {
+      .gallery-rail::-webkit-scrollbar {
+        display: block;
+        width: var(--scrollbar-size);
+        height: var(--scrollbar-size);
+      }
     }
-    .works .gallery-nav:active,
-    .works .gallery-nav.is-tapping,
-    .works .gallery-arrow:active:not(:disabled),
-    .works .gallery-arrow.is-tapping:not(:disabled) {
-      border-color: var(--ice-strong);
-      background: var(--ice-strong);
-      color: #fff;
+    .gallery-rail::-webkit-scrollbar-track,
+    .gallery-index-list::-webkit-scrollbar-track,
+    .gallery-overview-grid::-webkit-scrollbar-track,
+    .story-dialog-body::-webkit-scrollbar-track,
+    .social-popover::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: var(--radius-pill);
     }
-    .gallery-overview-toggle:active,
-    .gallery-overview-toggle.is-tapping {
-      background: rgba(112, 215, 239, .16);
-      color: #fff;
+    .gallery-rail::-webkit-scrollbar-thumb,
+    .gallery-index-list::-webkit-scrollbar-thumb,
+    .gallery-overview-grid::-webkit-scrollbar-thumb,
+    .story-dialog-body::-webkit-scrollbar-thumb,
+    .social-popover::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: var(--radius-pill);
+      background-clip: padding-box;
     }
-    .gallery-overview-close:active,
-    .gallery-overview-close.is-tapping {
-      border-color: var(--ice-strong);
-      background: var(--ice-strong);
-      color: #06121a;
+    .gallery-rail::-webkit-scrollbar-thumb,
+    .gallery-overview-grid::-webkit-scrollbar-thumb,
+    .gallery-shell[data-level="detail"] .gallery-rail::-webkit-scrollbar-thumb {
+      min-width: 1.8rem;
+      min-height: 1.8rem;
+      background-color: var(--scrollbar-thumb-on-dark) !important;
     }
-    .gallery-overview-item:active .gallery-overview-thumb,
-    .gallery-overview-item.is-tapping .gallery-overview-thumb {
-      border-color: var(--ice-strong);
+    .gallery-rail::-webkit-scrollbar-track,
+    .gallery-overview-grid::-webkit-scrollbar-track,
+    .gallery-shell[data-level="detail"] .gallery-rail::-webkit-scrollbar-track {
+      background-color: var(--scrollbar-track-on-dark) !important;
+    }
+    .gallery-index-list::-webkit-scrollbar-thumb,
+    .story-dialog-body::-webkit-scrollbar-thumb,
+    .social-popover::-webkit-scrollbar-thumb,
+    .suit .gallery-shell:not([data-level="detail"]) .gallery-rail::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb-on-light) !important;
+    }
+    .gallery-index-list::-webkit-scrollbar-track,
+    .story-dialog-body::-webkit-scrollbar-track,
+    .social-popover::-webkit-scrollbar-track,
+    .suit .gallery-shell:not([data-level="detail"]) .gallery-rail::-webkit-scrollbar-track {
+      background-color: var(--scrollbar-track-on-light) !important;
+    }
+    .works .gallery-rail,
+    .gallery-overview-grid,
+    .gallery-shell[data-level="detail"] .gallery-rail {
+      scrollbar-color: var(--scrollbar-thumb-on-dark) var(--scrollbar-track-on-dark);
+    }
+    .gallery-index-list,
+    .story-dialog-body,
+    .social-popover,
+    .suit .gallery-shell:not([data-level="detail"]) .gallery-rail {
+      scrollbar-color: var(--scrollbar-thumb-on-light) var(--scrollbar-track-on-light);
+    }
+    @media (hover: hover) {
+      .works .gallery-rail::-webkit-scrollbar-thumb:hover,
+      .gallery-overview-grid::-webkit-scrollbar-thumb:hover,
+      .gallery-shell[data-level="detail"] .gallery-rail::-webkit-scrollbar-thumb:hover {
+        background-color: var(--scrollbar-thumb-on-dark-hover) !important;
+      }
+      .gallery-index-list::-webkit-scrollbar-thumb:hover,
+      .story-dialog-body::-webkit-scrollbar-thumb:hover,
+      .social-popover::-webkit-scrollbar-thumb:hover,
+      .suit .gallery-shell:not([data-level="detail"]) .gallery-rail::-webkit-scrollbar-thumb:hover {
+        background-color: var(--scrollbar-thumb-on-light-hover) !important;
+      }
     }
 
     /*
@@ -3869,7 +4087,7 @@
             <span>Designed for a quiet, blue-edged world.</span>
             <span class="footer-sign">
               <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-              <span>Last updated 24/10/2026 · v2.5</span>
+              <span>Last updated 14/12/2026 · v3.0</span>
               <!--
                 签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
                 （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
@@ -3984,13 +4202,159 @@
      * 每个 [data-gallery] 容器由 galleryData 中的同名配置驱动：
      * base 是素材根目录，sets 是相册列表，credits 可给每张图配文字说明。
      */
+    /*
+     * 材质 token 的唯一读取入口：CSS 与 JS 动画共用同一套缓动定义。
+     * 读取失败时使用原值兜底，避免样式异常导致相册交互直接失效。
+     */
+    const readMaterialToken = (name, fallback) => {
+      const value = window.getComputedStyle(document.documentElement)
+        .getPropertyValue(name).trim();
+      return value || fallback;
+    };
+    const readCubicBezier = (name, fallback) => {
+      const value = readMaterialToken(name, "");
+      const match = value.match(/cubic-bezier\(([^)]+)\)/i);
+      const points = match ? match[1].split(",").map(Number) : [];
+      return points.length === 4 && points.every(Number.isFinite) ? points : fallback;
+    };
+    const makeCubicBezierEasing = ([x1, y1, x2, y2]) => {
+      const cx = 3 * x1;
+      const bx = 3 * (x2 - x1) - cx;
+      const ax = 1 - cx - bx;
+      const cy = 3 * y1;
+      const by = 3 * (y2 - y1) - cy;
+      const ay = 1 - cy - by;
+      const curveX = (t) => ((ax * t + bx) * t + cx) * t;
+      const curveY = (t) => ((ay * t + by) * t + cy) * t;
+      const curveDX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+      return (x) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let t = x;
+        for (let i = 0; i < 6; i += 1) {
+          const slope = curveDX(t);
+          if (!slope) break;
+          const delta = (curveX(t) - x) / slope;
+          t -= delta;
+          if (Math.abs(delta) < 1e-4) break;
+        }
+        return curveY(t);
+      };
+    };
+    const makeSoftReturnCubicBezierEasing = (points) => {
+      const [x1, y1, x2, y2] = points;
+      const base = makeCubicBezierEasing(points);
+      const cx = 3 * x1;
+      const bx = 3 * (x2 - x1) - cx;
+      const ax = 1 - cx - bx;
+      const cy = 3 * y1;
+      const by = 3 * (y2 - y1) - cy;
+      const ay = 1 - cy - by;
+      const curveX = (t) => ((ax * t + bx) * t + cx) * t;
+      const curveY = (t) => ((ay * t + by) * t + cy) * t;
+      const a = 3 * ay;
+      const b = 2 * by;
+      const discriminant = b * b - 4 * a * cy;
+      if (discriminant < 0 || !a) return base;
+      const roots = [
+        (-b + Math.sqrt(discriminant)) / (2 * a),
+        (-b - Math.sqrt(discriminant)) / (2 * a)
+      ].filter((t) => t > 0 && t < 1);
+      if (!roots.length) return base;
+      const peakT = roots.reduce((best, t) => (curveY(t) > curveY(best) ? t : best), roots[0]);
+      const peakProgress = curveX(peakT);
+      const peakValue = curveY(peakT);
+      if (peakValue <= 1 || peakProgress >= 1) return base;
+      /*
+       * 过冲峰值之前完全沿用原曲线；之后用两端导数为零的 smoothstep
+       * 把剩余回程收掉，保留前段速度，只消除末帧急停。
+       */
+      const eased = (progress) => {
+        if (progress <= peakProgress) return base(progress);
+        const local = Math.min(1, Math.max(0, (progress - peakProgress) / (1 - peakProgress)));
+        const smooth = local * local * (3 - 2 * local);
+        return peakValue + (1 - peakValue) * smooth;
+      };
+      eased.peakProgress = peakProgress;
+      return eased;
+    };
+    const easeDefault = readMaterialToken("--ease-default", "ease");
+
+    /*
+     * 图片淡入：只对首次加载的 img 生效。
+     * 已缓存且已经解码的图片直接显示，避免刷新时先闪没再淡入。
+     */
+    const preparedImageFades = new WeakSet();
+    const prepareImageFade = (image) => {
+      if (!(image instanceof HTMLImageElement) || preparedImageFades.has(image)) return;
+      preparedImageFades.add(image);
+      const reveal = () => {
+        window.requestAnimationFrame(() => {
+          if (!image.isConnected) return;
+          image.classList.remove("image-fade-pending");
+          image.classList.add("image-fade-ready");
+        });
+      };
+      if (image.complete && image.naturalWidth > 0) {
+        image.classList.add("image-fade-ready");
+        return;
+      }
+      image.classList.add("image-fade-pending");
+      image.addEventListener("load", reveal, { once: true });
+      image.addEventListener("error", reveal, { once: true });
+    };
+    document.querySelectorAll("img").forEach(prepareImageFade);
+    new MutationObserver((records) => {
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node.matches("img")) prepareImageFade(node);
+          node.querySelectorAll("img").forEach(prepareImageFade);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+
     const galleryData = {
       fursuit: {
         base: "assets/fursuit-gallery",
         sets: [
+          /* 2026 Snapshots 固定在第一位，显示为 Set 01。 */
+          {
+            id: "set-01",
+            title: "2026 Snapshots",
+            count: 16,
+            /* 槟城市政厅面具照（16）提到最前；其余堆叠顺序沿用 01 / 02 / 04。 */
+            stackOrder: [16, 1, 2, 4],
+            stackFocusByIndex: { 16: "68% 70%" },
+            /*
+             * 第三层左下角地点，按照片编号一一对应；2027 Snapshots 也用同一字段，
+             * 后续新增相册时按“片号: 地点”顺序填入 detailLocations 即可。
+             */
+            detailLocations: [
+              "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI",
+              "SHANGHAI", "SHANGHAI", "SHANGHAI",
+              "JIAXING", "JIAXING", "JIAXING", "JIAXING", "JIAXING",
+              "SHANGHAI",
+              "PENANG", "PENANG", "PENANG"
+            ],
+            /*
+             * 08-16：08 居中；09-12 为竖版人像；13-15 人物偏左，按横位取景；
+             * 16 为竖图且人物偏右下，竖条裁切时向下带一点。
+             */
+            credits: [
+              null, null, null, null, null, null, null,
+              { focus: "50% 50%" },
+              null, null, null, null,
+              { focus: "40% 50%" },
+              { focus: "42% 50%" },
+              { focus: "34% 50%" },
+              { focus: "68% 62%" }
+            ]
+          },
           {
             id: "set-02",
             title: "2026 极兽聚",
+            gridTitle: "2026 SUMMER 极兽聚",
             count: 25,
             /* 第一层封面用 04（双人合影），前面 3 张只进第二层 */
             stackStart: 4,
@@ -4017,7 +4381,8 @@
            */
           {
             id: "set-03",
-            title: "2026 HI FURRY",
+            title: "2026 Hi Furry",
+            gridTitle: "2026 AUTUMN HI FURRY",
             count: 19,
             credits: [
               null,
@@ -4043,13 +4408,7 @@
               null
             ]
           },
-          /* Snapshots 现在排在第三位：极兽聚 / HI FURRY 各前移一位（2026-10-09）。 */
-          { id: "set-01", title: "2026 Snapshots", count: 7 },
-          /*
-           * 2026 冬兽聚：还没开展、没有素材，先用 count 0 的占位相册；
-           * 第一层自动渲染成 "Coming soon" 虚框，不可点开、不进目录和第二层。
-           * 以后有图了把 count 改成实际张数即可，其它地方不用动。
-           */
+          /* 2026 冬兽聚：Coming soon 预留，count: 0 自动渲染占位卡且不进入目录。 */
           { id: "set-04", title: "2026 冬兽聚", count: 0 }
         ]
       },
@@ -4356,7 +4715,7 @@
         galleryMeta.style.overflow = "hidden";
         galleryMeta.style.transition = "none";
         void galleryMeta.offsetHeight;
-        galleryMeta.style.transition = "height .18s ease";
+        galleryMeta.style.transition = `height .18s ${easeDefault}`;
         galleryMeta.style.height = `${after}px`;
         window.clearTimeout(galleryMetaHeightTimer);
         galleryMetaHeightTimer = window.setTimeout(() => {
@@ -4389,6 +4748,7 @@
       };
       let gallerySet = null;
       let galleryLevel = "sets";
+      let galleryGridReturnScroll = null;
       /* 灯箱里被双指放大的图，离开灯箱时要复位；真正的实现在 attachSlideZoom 里 */
       let resetDetailZoom = () => {};
       /* 灯箱缩放的对外接口：滚轮缩放、单击复位（桌面端用） */
@@ -4397,6 +4757,7 @@
       let galleryOverviewOpen = false;
       let galleryAimTimer = 0;
       let galleryOverviewCloseTimer = 0;
+      let galleryOverviewBuiltSet = null;
       /*
        * 正在横滑 / 吸附动画里的横排集合。
        * 以前每个 scroll 事件都会走一遍完整同步：sizeGalleryTiles 里的 getComputedStyle、
@@ -4593,14 +4954,17 @@
                * 保证"滚动 / 翻页动画期间一张新图都不开下"（见上面的图像加载闸门）。
                * 手机端没有翻页那一下，照旧立即写 src，行为和以前一模一样。
                */
-              const coverSrc = photoPath(set.id, stackOrder.length ? stackOrder[depth] : stackStart + depth, "thumbs");
+              const stackIndex = stackOrder.length ? stackOrder[depth] : stackStart + depth;
+              const coverSrc = photoPath(set.id, stackIndex, "thumbs");
               if (desktopGalleryGate) queueCoverLoad(image, coverSrc);
               else image.src = coverSrc;
               image.alt = "";
               image.decoding = "async";
               if (depth > 0) image.loading = "lazy";
               /* stackFocus：第一层封面的取景（竖图放进横版卡片时用） */
-              if (set.stackFocus) image.style.objectPosition = set.stackFocus;
+              if (set.stackFocusByIndex?.[stackIndex]) {
+                image.style.objectPosition = set.stackFocusByIndex[stackIndex];
+              } else if (set.stackFocus) image.style.objectPosition = set.stackFocus;
               /*
                * stackFocusWide：只想调桌面端封面取景时用（手机端另有媒体查询的值）。
                * 写成 CSS 变量，只有桌面端的规则会读它。
@@ -4665,6 +5029,80 @@
         }
 
         /*
+         * 桌面端当页缩略图全量预热：
+         * 进入委托 / 兽装页并停稳后，用 4 个并发 worker 拉齐本页所有相册的 thumbs。
+         * 只等网络加载完成，不保留 64 份解码位图：Image 完成后立即释放引用，
+         * 压缩数据留在浏览器 HTTP 缓存里；点开第二层时不再现场下载。
+         */
+        const thumbnailWarmLoaded = new Set();
+        const thumbnailWarmQueued = new Set();
+        const thumbnailWarmQueue = [];
+        const THUMBNAIL_WARM_WORKERS = 4;
+        let thumbnailWarmWorkers = 0;
+        const pageThumbStats = { total: 0, loaded: 0, failed: 0 };
+        window.__galleryThumbWarm ||= {};
+        window.__galleryThumbWarm[galleryConfig.base] = pageThumbStats;
+
+        const pumpThumbnailWarm = () => {
+          while (
+            thumbnailWarmWorkers < THUMBNAIL_WARM_WORKERS &&
+            thumbnailWarmQueue.length
+          ) {
+            const src = thumbnailWarmQueue.shift();
+            thumbnailWarmQueued.delete(src);
+            if (thumbnailWarmLoaded.has(src)) continue;
+
+            const image = new Image();
+            image.decoding = "async";
+            if ("fetchPriority" in image) image.fetchPriority = "auto";
+            thumbnailWarmWorkers += 1;
+            let settled = false;
+            const done = (ok) => {
+              if (settled) return;
+              settled = true;
+              if (ok) {
+                thumbnailWarmLoaded.add(src);
+                pageThumbStats.loaded += 1;
+              }
+              else pageThumbStats.failed += 1;
+              thumbnailWarmWorkers -= 1;
+              pumpThumbnailWarm();
+            };
+            image.addEventListener("load", () => {
+              const decoded = typeof image.decode === "function"
+                ? image.decode()
+                : Promise.resolve();
+              decoded.catch(() => {}).finally(() => done(true));
+            }, { once: true });
+            image.addEventListener("error", () => done(false), { once: true });
+            image.src = src;
+            if (image.complete && image.naturalWidth > 0) {
+              const decoded = typeof image.decode === "function"
+                ? image.decode()
+                : Promise.resolve();
+              decoded.catch(() => {}).finally(() => done(true));
+            }
+          }
+        };
+
+        const queueThumbnailWarm = (src) => {
+          if (thumbnailWarmLoaded.has(src) || thumbnailWarmQueued.has(src)) return;
+          thumbnailWarmQueued.add(src);
+          thumbnailWarmQueue.push(src);
+          pageThumbStats.total += 1;
+        };
+
+        const preloadAllPageThumbnails = () => {
+          fursuitSets.forEach((set) => {
+            if (set.comingSoon === true || set.count === 0) return;
+            for (let index = 1; index <= set.count; index += 1) {
+              queueThumbnailWarm(photoPath(set.id, index, "thumbs"));
+            }
+          });
+          pumpThumbnailWarm();
+        };
+
+        /*
          * 第一层封面的预载（桌面端专用，2026-09-17 加、2026-09-23 改成走图像闸门）。
          *
          * 开始时机 = 翻到故事页的动画结束之后（见下面的 silvade:page-ready），
@@ -4696,6 +5134,46 @@
            */
           armIfScrolled();
           window.setTimeout(armIfScrolled, 900);
+
+          const gallerySection = fursuitGallery.closest("section");
+          const galleryPageIndex = gallerySection
+            ? [...document.querySelectorAll("main > section")].indexOf(gallerySection)
+            : -1;
+          let pageThumbsRequested = false;
+          let pageThumbsRetry = 0;
+          const requestPageThumbsWhenStill = () => {
+            if (pageThumbsRequested) return;
+            if (!gallerySection) return;
+            const rect = gallerySection.getBoundingClientRect();
+            const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+            if (visible < window.innerHeight * .45) return;
+            if (pageIsMoving()) {
+              if (!pageThumbsRetry) {
+                pageThumbsRetry = window.setTimeout(() => {
+                  pageThumbsRetry = 0;
+                  requestPageThumbsWhenStill();
+                }, 220);
+              }
+              return;
+            }
+            pageThumbsRequested = true;
+            preloadAllPageThumbnails();
+          };
+          if ("IntersectionObserver" in window && gallerySection) {
+            const thumbWarmObserver = new IntersectionObserver((entries) => {
+              if (entries.some((entry) => entry.intersectionRatio >= .45)) {
+                requestPageThumbsWhenStill();
+                if (pageThumbsRequested) thumbWarmObserver.disconnect();
+              }
+            }, { threshold: [.45] });
+            thumbWarmObserver.observe(gallerySection);
+          }
+          window.addEventListener("silvade:page-ready", (event) => {
+            if (Number(event.detail) === galleryPageIndex) {
+              window.setTimeout(requestPageThumbsWhenStill, 40);
+            }
+          });
+          window.setTimeout(requestPageThumbsWhenStill, 1200);
         }
         /*
          * 尾页那张签名图（209KB PNG）也走同一道闸门。
@@ -4757,6 +5235,7 @@
         galleryOverviewOpen = next;
         window.clearTimeout(galleryOverviewCloseTimer);
         if (next) {
+          if (galleryOverviewBuiltSet !== gallerySet) buildGalleryOverview(gallerySet);
           galleryOverview.classList.remove("is-closing");
           galleryOverview.classList.add("is-open");
           window.requestAnimationFrame(() => {
@@ -4803,7 +5282,9 @@
       const buildGalleryOverview = (set) => {
         if (!galleryOverviewGrid) return;
         galleryOverviewGrid.replaceChildren();
+        galleryOverviewBuiltSet = null;
         if (!set || !set.overview) return;
+        const fragment = document.createDocumentFragment();
         /*
          * 每 9 张塞进一个 .gallery-overview-page：
          * 手机端一页正好是 3×3 的九宫格（顺序同样是先从上到下、再从左往右），可以横滑翻页；
@@ -4814,7 +5295,7 @@
           if (!page || page.childElementCount >= 9) {
             page = document.createElement("div");
             page.className = "gallery-overview-page";
-            galleryOverviewGrid.append(page);
+            fragment.append(page);
           }
           const credit = creditFor(set, index) || {};
           const item = document.createElement("button");
@@ -4839,6 +5320,8 @@
           item.append(thumb, name);
           page.append(item);
         }
+        galleryOverviewGrid.append(fragment);
+        galleryOverviewBuiltSet = set;
         markGalleryOverviewCurrent();
       };
 
@@ -4978,14 +5461,14 @@
        * 是按变换之后的边框盒算的：吸附开着时，浏览器会跟着这段缩放把整排往回拽
        * （实测 0 → 4px → 0 的一下抽动）。所以缩略图播这支动画期间先关掉第二层的吸附，
        * 播完、并且没在横滑的时候再交还。
-       * 等待时长跟 CSS 里的 .gallery-tile 动画对齐：0.52s + 每个 26ms 的错峰（见 gallery-tile-in）。
+       * 只服务手机正式版的 .52s 入场；桌面改用单层揭示，不再压住吸附。
        */
       let gridSnapTimer = 0;
       const holdGridSnapDuringTileIntro = () => {
         const rail = galleryRails.grid;
         if (!rail) return;
         const count = gallerySet ? gallerySet.count : 0;
-        const wait = 560 + 26 * Math.max(0, count - 1);
+        const wait = (desktopGalleryGate ? 660 : 560) + 26 * Math.max(0, count - 1);
         window.clearTimeout(gridSnapTimer);
         rail.style.scrollSnapType = "none";
         const restore = () => {
@@ -5014,6 +5497,32 @@
        * 桌面鼠标（hover:hover / pointer:fine）不匹配，完全不受影响。
        */
       const flingQuery = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+      const gridHydrationTimers = [];
+      let gridHydrationFrame = 0;
+      const cancelGridImageHydration = () => {
+        window.cancelAnimationFrame(gridHydrationFrame);
+        gridHydrationFrame = 0;
+        while (gridHydrationTimers.length) window.clearTimeout(gridHydrationTimers.pop());
+      };
+      const hydrateGridImages = () => {
+        cancelGridImageHydration();
+        if (!desktopGalleryGate) return;
+        const paintBatch = () => {
+          const pending = [...galleryRails.grid.querySelectorAll("img[data-gallery-thumb-src]")];
+          if (!pending.length) return;
+          pending.slice(0, 3).forEach((image) => {
+            const src = image.dataset.galleryThumbSrc;
+            delete image.dataset.galleryThumbSrc;
+            if (!src || !image.isConnected) return;
+            image.loading = "eager";
+            image.src = src;
+          });
+          if (pending.length > 3) {
+            gridHydrationTimers.push(window.setTimeout(paintBatch, 70));
+          }
+        };
+        gridHydrationFrame = window.requestAnimationFrame(paintBatch);
+      };
       /*
        * 横滑掉帧十有八九是"图滑到跟前才开始解码"。这里在进入某一层、以及每次
        * 滑动停下之后，趁空闲把当前视口附近的几张先加载并解码好（只挑几张，
@@ -5054,6 +5563,12 @@
           const child = queue.shift();
           const image = child.querySelector("img");
           if (image && !image.dataset.warmed) {
+            const deferredSrc = image.dataset.galleryThumbSrc || image.dataset.galleryFullSrc;
+            if (deferredSrc) {
+              delete image.dataset.galleryThumbSrc;
+              delete image.dataset.galleryFullSrc;
+              image.src = deferredSrc;
+            }
             image.dataset.warmed = "1";
             /* lazy 的图不主动催它就不会开始下载，这几张改成立刻取 */
             image.loading = "eager";
@@ -5186,39 +5701,12 @@
         };
 
         /*
-         * 翻一张用的缓动：cubic-bezier(.2, .08, .42, 1)。
-         * 起步速度只有均速的四成（轻轻把人带起来，不是"弹射"），
-         * 中段最高也就均速的 1.8 倍（原来的 easeOutCubic 一上来就是 3 倍），
-         * 之后是一条很长的收尾曲线，最后几帧慢慢贴到吸附点。
-         * 原来的 easeOutCubic（1 - (1-t)^3）前 1/3 时间就跑掉 70% 的路程，
-         * 看着就是"愣了一下然后嗖一下到位"。
-         * 这里用牛顿迭代把 x 映射回参数 t，再取曲线上的 y，每帧只有几次乘法。
+         * 横向翻一张的轻微回弹：推进到目标附近后越过约 3%，再收回来。
+         * 曲线本身仍然由 :root 的 --ease-gallery-step 控制。
          */
-        const stepEase = (() => {
-          const x1 = .2, y1 = .08, x2 = .42, y2 = 1;
-          const cx = 3 * x1;
-          const bx = 3 * (x2 - x1) - cx;
-          const ax = 1 - cx - bx;
-          const cy = 3 * y1;
-          const by = 3 * (y2 - y1) - cy;
-          const ay = 1 - cy - by;
-          const curveX = (t) => ((ax * t + bx) * t + cx) * t;
-          const curveY = (t) => ((ay * t + by) * t + cy) * t;
-          const curveDX = (t) => (3 * ax * t + 2 * bx) * t + cx;
-          return (x) => {
-            if (x <= 0) return 0;
-            if (x >= 1) return 1;
-            let t = x;
-            for (let i = 0; i < 6; i += 1) {
-              const slope = curveDX(t);
-              if (!slope) break;
-              const delta = (curveX(t) - x) / slope;
-              t -= delta;
-              if (Math.abs(delta) < 1e-4) break;
-            }
-            return curveY(t);
-          };
-        })();
+        const stepEase = makeCubicBezierEasing(
+          readCubicBezier("--ease-gallery-step", [.22, 1.18, .38, 1])
+        );
 
         /* 从当前位置滑到指定位置（灯箱 / 壁纸总览用它翻一张、一页） */
         const animateScrollTo = (target) => {
@@ -5478,15 +5966,21 @@
         if (galleryLevel === "grid") {
           /* 第二层的文本是固定的（标题 · 张数），滑动中没有重写的必要 */
           if (!moving) {
-            paintGalleryStatus(`${gallerySet.id}:grid`, `<b>${gallerySet.title}</b> · ${total} ${countLabel}`);
+            paintGalleryStatus(
+              `${gallerySet.id}:grid`,
+              `<b>${gallerySet.gridTitle || gallerySet.title}</b> · ${total} ${countLabel}`
+            );
           }
           return;
         }
         const rail = galleryRails[galleryLevel];
         const current = moving ? galleryIndexQuick(rail) : galleryIndex(rail);
+        const detailLabel = Array.isArray(gallerySet.detailLocations)
+          ? gallerySet.detailLocations[current - 1]
+          : "";
         paintGalleryStatus(
           `${gallerySet.id}:${galleryLevel}:${current}`,
-          `<b>${gallerySet.title}</b> · ${String(current).padStart(2, "0")} / ${total}`
+          `<b>${detailLabel || gallerySet.title}</b> · ${String(current).padStart(2, "0")} / ${total}`
         );
         /* 翻到哪张，下面那行画师 / 合委人就跟着淡入淡出换一次 */
         renderGalleryMeta(gallerySet, current, false);
@@ -5625,7 +6119,7 @@
         }
         const out = galleryNav.animate(
           [{ opacity: from }, { opacity: 0 }],
-          { duration: 150, easing: "ease", fill: "forwards" }
+          { duration: 150, easing: easeDefault, fill: "forwards" }
         );
         navShiftAnim = out;
         out.finished
@@ -5635,7 +6129,7 @@
             unpinGalleryNav();
             const back = galleryNav.animate(
               [{ opacity: 0 }, { opacity: 1 }],
-              { duration: 170, easing: "ease", fill: "forwards" }
+              { duration: 170, easing: easeDefault, fill: "forwards" }
             );
             navShiftAnim = back;
             out.cancel();
@@ -5665,6 +6159,7 @@
             : NaN;
         galleryLevel = level;
         fursuitGallery.dataset.level = level;
+        const returningFromDetail = previousLevel === "detail" && level === "grid";
         /* 总览只在第二层有效，离开这一层就收起来 */
         if (level !== "grid") setGalleryOverviewOpen(false);
         /* 离开第三层灯箱：被双指放大的图复位，避免下次进来还是放大状态 */
@@ -5679,10 +6174,17 @@
          * 那是 3→2 掉帧的大头。这个标记每次进第二层都重算 —— 从堆叠进来照旧播动画。
          */
         if (level === "grid") {
-          fursuitGallery.classList.toggle(
-            "is-no-tile-intro",
-            previousLevel === "detail" && window.matchMedia("(max-width: 800px)").matches
-          );
+          fursuitGallery.classList.toggle("is-no-tile-intro", returningFromDetail);
+        }
+        if (returningFromDetail && Number.isFinite(galleryGridReturnScroll)) {
+          const returnScroll = galleryGridReturnScroll;
+          galleryGridReturnScroll = null;
+          galleryRails.grid.style.scrollSnapType = "none";
+          galleryRails.grid.scrollLeft = returnScroll;
+          window.requestAnimationFrame(() => {
+            galleryRails.grid.scrollLeft = returnScroll;
+            galleryRails.grid.style.removeProperty("scroll-snap-type");
+          });
         }
         if (level === "sets") {
           galleryNav.setAttribute("aria-label", "打开相册目录");
@@ -5746,9 +6248,29 @@
           if (level === "grid") {
             syncWallFit();
             window.setTimeout(syncWallFit, 620);
+            hydrateGridImages();
+            if (gallerySet?.layout === "wallpaper") {
+              galleryRails.grid.querySelectorAll(".is-wallpaper-intro-pending").forEach((tile) => {
+                tile.classList.remove("is-wallpaper-intro-pending");
+                tile.classList.add("is-wallpaper-intro");
+              });
+            }
           }
           /* 这一层刚显示出来，先把前后几张解码好，第一下横滑就不会卡 */
-          warmRailImages(galleryRails[level], level === "detail" ? 5 : 6, level === "detail" ? 3 : 0);
+          if (level === "grid" && gallerySet?.layout === "wallpaper") {
+            /*
+             * 壁纸第二层已经在进页时全量预热；这里首张新 DOM 的 decode
+             * 不要和 .54s 入场抢同一段时间，等这一串弹完再补。
+             */
+            const warmingSet = gallerySet;
+            window.setTimeout(() => {
+              if (gallerySet === warmingSet && galleryLevel === "grid") {
+                warmRailImages(galleryRails.grid, 6);
+              }
+            }, 680);
+          } else {
+            warmRailImages(galleryRails[level], level === "detail" ? 5 : 6, level === "detail" ? 3 : 0);
+          }
           /* 转屏位置保持的参考物跟着换层重记（进 / 出灯箱后立刻转屏也不会拿旧锚点） */
           window.silvadeRememberRotationAnchor?.();
           /*
@@ -5762,6 +6284,7 @@
 
       const openGallerySet = (set) => {
         gallerySet = set;
+        galleryGridReturnScroll = null;
         /* Live Wallpapers 这类 set 没有第三层，用 data-layout 切换第二层的排布 */
         if (set.layout) {
           fursuitGallery.dataset.layout = set.layout;
@@ -5770,7 +6293,12 @@
         }
         /* 总览按钮只在配置了 overview 的 set 里出现 */
         fursuitGallery.dataset.overview = set.overview ? "true" : "false";
-        buildGalleryOverview(set);
+        if (set.overview) {
+          galleryOverviewGrid?.replaceChildren();
+          galleryOverviewBuiltSet = null;
+        } else {
+          buildGalleryOverview(set);
+        }
         setGalleryOverviewOpen(false);
         buildGalleryGrid(set);
         if (set.layout === "wallpaper") {
@@ -5804,7 +6332,9 @@
       };
 
       const buildGalleryGrid = (set) => {
+        cancelGridImageHydration();
         galleryRails.grid.replaceChildren();
+        const fragment = document.createDocumentFragment();
         /* 顶部提示行（只有配置了 hint 的 set 会显示） */
         if (galleryHint) {
           window.clearTimeout(galleryHintLeaveTimer);
@@ -5822,6 +6352,14 @@
             tile.target = "_blank";
             tile.rel = "noopener";
             tile.style.setProperty("--i", String(index - 1));
+            if (index <= 4) {
+              tile.classList.add("is-wallpaper-intro-pending");
+              tile.addEventListener("animationend", (event) => {
+                if (event.animationName === "gallery-wallpaper-tile-lift") {
+                  tile.classList.remove("is-wallpaper-intro", "is-wallpaper-intro-pending");
+                }
+              });
+            }
             tile.setAttribute(
               "aria-label",
               `${credit.title || `${set.title} ${index}`} · OPEN PROFILE`
@@ -5873,7 +6411,7 @@
             open.innerHTML = 'OPEN PROFILE<svg class="arrow-ne" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.4 8.6 8.6 3.4M4.9 3.4h3.7v3.7"/></svg>';
             body.append(open);
             tile.append(frame, body);
-            galleryRails.grid.append(tile);
+            fragment.append(tile);
             continue;
           }
           const tile = document.createElement("button");
@@ -5895,7 +6433,13 @@
               if (typeof image.decode === "function") image.decode().catch(() => {});
             }, { once: true });
           }
-          image.src = photoPath(set.id, index, "thumbs");
+          const thumbnailSrc = photoPath(set.id, index, "thumbs");
+          if (desktopGalleryGate && index > 8) {
+            image.dataset.galleryThumbSrc = thumbnailSrc;
+            image.loading = "lazy";
+          } else {
+            image.src = thumbnailSrc;
+          }
           image.alt = `${set.title} · 第 ${index} 张`;
           if (credit && credit.focus) image.style.objectPosition = credit.focus;
           /* zoom 是倍数，zoomOrigin 是"围绕画面里的哪个点放大"（默认正中） */
@@ -5904,8 +6448,9 @@
             if (credit.zoomOrigin) image.style.setProperty("--tile-zoom-origin", credit.zoomOrigin);
           }
           tile.append(image);
-          galleryRails.grid.append(tile);
+          fragment.append(tile);
         }
+        galleryRails.grid.append(fragment);
       };
 
       const buildGalleryDetail = (set) => {
@@ -5917,7 +6462,12 @@
           const frame = document.createElement("div");
           frame.className = "gallery-slide-image";
           const image = document.createElement("img");
-          image.src = photoPath(set.id, index, "full");
+          const fullSrc = photoPath(set.id, index, "full");
+          if (desktopGalleryGate && index > 1) {
+            image.dataset.galleryFullSrc = fullSrc;
+          } else {
+            image.src = fullSrc;
+          }
           image.alt = `${set.title} · 第 ${index} 张`;
           image.loading = "lazy";
           image.decoding = "async";
@@ -5939,16 +6489,24 @@
         const set = fursuitSets[Number(card.dataset.gallerySet)];
         if (!set) return;
         card.classList.add("is-unfolding");
+        const openDelay = desktopGalleryGate ? 80 : 300;
         window.setTimeout(() => {
           card.classList.remove("is-unfolding");
           openGallerySet(set);
-        }, 300);
+        }, openDelay);
       });
+
+      galleryRails.grid.addEventListener("pointerdown", () => {
+        galleryGridReturnScroll = galleryRails.grid.scrollLeft;
+      }, { passive: true, capture: true });
 
       galleryRails.grid.addEventListener("click", (event) => {
         const tile = event.target.closest("[data-gallery-photo]");
         if (!tile || !gallerySet) return;
         const target = Number(tile.dataset.galleryPhoto);
+        if (!Number.isFinite(galleryGridReturnScroll)) {
+          galleryGridReturnScroll = galleryRails.grid.scrollLeft;
+        }
         showGalleryLevel("detail");
         window.requestAnimationFrame(() => {
           const rail = galleryRails.detail;
@@ -5958,6 +6516,16 @@
             rail.style.scrollBehavior = "auto";
             rail.scrollLeft = slide.offsetLeft - rail.offsetLeft;
             rail.style.removeProperty("scroll-behavior");
+            /* full 是延迟挂载的：目标图必须本帧就位，附近几张随后预热。 */
+            const image = slide.querySelector("img");
+            const fullSrc = image?.dataset.galleryFullSrc;
+            if (image && fullSrc) {
+              delete image.dataset.galleryFullSrc;
+              image.loading = "eager";
+              image.src = fullSrc;
+              if (typeof image.decode === "function") image.decode().catch(() => {});
+            }
+            warmRailImages(rail, 5, 3);
           }
           syncGalleryControls();
           /* 直接从第二层点进来：这行字按目标图落定，别先显示 01 再淡一下 */
@@ -7363,13 +7931,13 @@
        * 刷新后停在故事页的那一下浮入反而比原来更稳。
        */
       if (entry.veilNode) {
-        entry.veilNode.style.transition = "opacity .5s ease";
+        entry.veilNode.style.transition = `opacity .5s ${easeDefault}`;
         entry.veilNode.style.opacity = "0";
         window.setTimeout(() => finishLinkedReveal(entry), 560);
         return;
       }
       entry.node.classList.add("is-active");
-      entry.node.style.transition = "opacity .5s ease, transform .5s ease";
+      entry.node.style.transition = `opacity .5s ${easeDefault}, transform .5s ${easeDefault}`;
       entry.node.style.opacity = "1";
       entry.node.style.transform = "translate3d(0, 0, 0)";
       window.setTimeout(() => finishLinkedReveal(entry), 560);
@@ -7488,13 +8056,13 @@
         if (top > vh * REVEAL_START || top + height < 0) return;
         entry.settling = true;
         if (entry.veilNode) {
-          entry.veilNode.style.transition = "opacity .24s ease";
+          entry.veilNode.style.transition = `opacity .24s ${easeDefault}`;
           entry.veilNode.style.opacity = "0";
           window.setTimeout(() => finishLinkedReveal(entry), 260);
           return;
         }
         entry.node.classList.add("is-active");
-        entry.node.style.transition = "opacity .24s ease, transform .24s ease";
+        entry.node.style.transition = `opacity .24s ${easeDefault}, transform .24s ${easeDefault}`;
         entry.node.style.opacity = "1";
         entry.node.style.transform = "translate3d(0, 0, 0)";
         window.setTimeout(() => finishLinkedReveal(entry), 260);
@@ -8120,7 +8688,52 @@
     let pageTurnFrame = 0;
     /* 转屏落位要用：上一次导航高亮算出来的"当前第几页"（见 realignAfterRotation） */
     let lastPageIndex = 0;
-    const pageTurnDuration = 920;
+    const mobilePageTurnDuration = 920;
+    const desktopPageTurnPeakDuration = 804;
+    const desktopPageTurnReturnDuration = 360;
+    const desktopPageTurnDuration = desktopPageTurnPeakDuration + desktopPageTurnReturnDuration;
+    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobilePageTurnEase = makeCubicBezierEasing(
+      readCubicBezier("--ease-spring-soft", [.22, 1.22, .36, 1])
+    );
+    const desktopPageTurnEase = makeSoftReturnCubicBezierEasing(
+      readCubicBezier("--ease-page-turn", [.44, .45, .25, 1.14])
+    );
+    let pageEdgeMotionSection = null;
+    const clearPageEdgeMotion = () => {
+      if (!pageEdgeMotionSection) return;
+      pageEdgeMotionSection.classList.remove("is-edge-motion");
+      pageEdgeMotionSection.style.removeProperty("--edge-overshoot");
+      pageEdgeMotionSection = null;
+    };
+    const preparePageEdgeMotion = (fromIndex, targetIndex, desktop) => {
+      clearPageEdgeMotion();
+      if (!desktop || reduceMotionQuery.matches || fromIndex === targetIndex) return null;
+      const targetSection = pageSections[targetIndex];
+      if (!targetSection) return null;
+      let direction = 0;
+      if (targetIndex === 0 && fromIndex > targetIndex) direction = 1;
+      if (targetIndex === pageSections.length - 1 && fromIndex < targetIndex) direction = -1;
+      if (!direction) return null;
+      targetSection.style.setProperty("--edge-overshoot", "0px");
+      targetSection.classList.add("is-edge-motion");
+      pageEdgeMotionSection = targetSection;
+      return {
+        section: targetSection,
+        direction,
+        maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      };
+    };
+    const paintPageEdgeMotion = (motion, theoreticalScroll) => {
+      if (!motion) return;
+      const overflow = motion.direction > 0
+        ? Math.max(0, -theoreticalScroll)
+        : Math.max(0, theoreticalScroll - motion.maxScroll);
+      motion.section.style.setProperty(
+        "--edge-overshoot",
+        `${(overflow * motion.direction).toFixed(2)}px`
+      );
+    };
 
     const closestPageIndex = () => {
       return pageSections.reduce((bestIndex, section, index) => {
@@ -8384,12 +8997,15 @@
       pageTurnLocked = true;
       if (pageTurnFrame) cancelAnimationFrame(pageTurnFrame);
 
+      const fromIndex = closestPageIndex();
+      const desktopTurn = desktopPagerQuery.matches;
+      const turnDuration = desktopTurn ? desktopPageTurnDuration : mobilePageTurnDuration;
+      const turnEase = desktopTurn ? desktopPageTurnEase : mobilePageTurnEase;
+      const desktopPeakProgress = desktopPageTurnEase.peakProgress || .820087;
       const startTop = window.scrollY;
       const targetTop = pageSections[targetIndex].getBoundingClientRect().top + window.scrollY;
       const startedAt = performance.now();
-      const easeInOut = (progress) => progress < .5
-        ? 2 * progress * progress
-        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      const edgeMotion = preparePageEdgeMotion(fromIndex, targetIndex, desktopTurn);
 
       /*
        * 翻页动画期间不要读布局：
@@ -8402,15 +9018,31 @@
       homeReturn?.classList.toggle("is-visible", targetIndex > 0);
 
       const animatePageTurn = (now) => {
-        const progress = Math.min(1, (now - startedAt) / pageTurnDuration);
-        const eased = easeInOut(progress);
-        window.scrollTo(0, startTop + (targetTop - startTop) * eased);
+        const elapsed = now - startedAt;
+        const progress = Math.min(1, elapsed / turnDuration);
+        let eased = progress;
+        if (!reduceMotionQuery.matches) {
+          if (desktopTurn) {
+            const curveProgress = elapsed <= desktopPageTurnPeakDuration
+              ? desktopPeakProgress * Math.min(1, elapsed / desktopPageTurnPeakDuration)
+              : desktopPeakProgress + (1 - desktopPeakProgress) * Math.min(
+                1, (elapsed - desktopPageTurnPeakDuration) / desktopPageTurnReturnDuration
+              );
+            eased = desktopPageTurnEase(curveProgress);
+          } else {
+            eased = mobilePageTurnEase(progress);
+          }
+        }
+        const theoreticalScroll = startTop + (targetTop - startTop) * eased;
+        window.scrollTo(0, theoreticalScroll);
+        paintPageEdgeMotion(edgeMotion, theoreticalScroll);
         if (progress < 1) {
           pageTurnFrame = requestAnimationFrame(animatePageTurn);
           return;
         }
         pageTurnFrame = 0;
         window.scrollTo(0, targetTop);
+        clearPageEdgeMotion();
         pageTurnLocked = false;
         syncActiveNav();
         syncHomeReturn();
@@ -8689,45 +9321,25 @@
     /* 翻页动画走的是 window.scrollTo 循环，scroll 事件会跟着来，所以这两条就够 */
     window.addEventListener("wheel", markScrolling, { passive: true });
     window.addEventListener("scroll", markScrolling, { passive: true });
-    /*
-     * 按下反馈：这部分浏览器差异太大（有些手机不给 :active），
-     * 干脆自己给按到的按钮加 .is-tapping，抬手后摘掉，
-     * 底色和描边按 CSS 里原有的 transition 渐变复原，不会一直蓝着。
-     */
-    const TAP_FLASH_SELECTOR = [
-      ".topbar-menu-toggle",
-      ".lang-toggle",
-      ".story-language",
-      ".story-close",
-      ".gallery-nav",
-      ".gallery-arrow",
-      ".gallery-overview-toggle",
-      ".gallery-overview-close",
-      ".gallery-index-item"
-    ].join(", ");
-    let tapFlashEl = null;
-    let tapFlashAt = 0;
+    /* iOS 对部分按钮的 :active 支持不稳定，只有三横总目录保留一次短促反馈。 */
     let tapFlashOffTimer = 0;
+    let tapFlashAt = 0;
     const endTapFlash = () => {
-      if (!tapFlashEl) return;
-      const el = tapFlashEl;
-      tapFlashEl = null;
-      /* 按得太快也要让人看见，最短亮 130ms 再开始淡出 */
+      if (!topbarMenuToggle) return;
       const wait = Math.max(0, 130 - (performance.now() - tapFlashAt));
       window.clearTimeout(tapFlashOffTimer);
-      tapFlashOffTimer = window.setTimeout(() => el.classList.remove("is-tapping"), wait);
+      tapFlashOffTimer = window.setTimeout(
+        () => topbarMenuToggle.classList.remove("is-tapping"),
+        wait
+      );
     };
-    document.addEventListener("touchstart", (event) => {
-      const el = event.target.closest?.(TAP_FLASH_SELECTOR);
-      if (!el || el.disabled) return;
+    topbarMenuToggle?.addEventListener("touchstart", () => {
       window.clearTimeout(tapFlashOffTimer);
-      if (tapFlashEl && tapFlashEl !== el) tapFlashEl.classList.remove("is-tapping");
-      tapFlashEl = el;
       tapFlashAt = performance.now();
-      el.classList.add("is-tapping");
+      topbarMenuToggle.classList.add("is-tapping");
     }, { passive: true, capture: true });
-    document.addEventListener("touchend", endTapFlash, { passive: true });
-    document.addEventListener("touchcancel", endTapFlash, { passive: true });
+    topbarMenuToggle?.addEventListener("touchend", endTapFlash, { passive: true });
+    topbarMenuToggle?.addEventListener("touchcancel", endTapFlash, { passive: true });
     document.addEventListener("pointermove", (event) => {
       if (event.pointerType === "mouse") touchInputRoot.classList.remove("is-touch-input");
     }, { passive: true });
