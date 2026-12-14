@@ -4098,7 +4098,7 @@
             <span>Designed for a quiet, blue-edged world.</span>
             <span class="footer-sign">
               <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-              <span>Last updated 14/12/2026 · v3.0</span>
+              <span>Last updated 14/12/2026 · v3.1beta</span>
               <!--
                 签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
                 （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
@@ -9172,6 +9172,106 @@
       const targetIndex = Math.max(0, Math.min(pageSections.length - 1, closestPageIndex() + direction));
       turnToPage(targetIndex);
     };
+
+    /*
+     * 键盘翻页：方向键上下、Page Up / Page Down、空格都按一整页计算；
+     * Shift + 空格向上翻。左右方向键等同于点击当前相册页实际可见的
+     * 左 / 右箭头（含第三层灯箱）。输入框、当前可见的按钮 / 自定义控件
+     * （空格用于激活）、剧情弹窗和第三层灯箱保持各自的键盘行为；
+     * 旧焦点已经隐藏或被灯箱覆盖时，不会误触底下的按钮。
+     */
+    const PAGE_KEY_DIRECTIONS = new Map([
+      ["ArrowDown", 1],
+      ["PageDown", 1],
+      ["ArrowUp", -1],
+      ["PageUp", -1]
+    ]);
+    const editableKeyTarget = (target) => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.isContentEditable ||
+        target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')
+      );
+    };
+    const isRenderedControl = (control) => {
+      if (!(control instanceof Element)) return false;
+      const style = window.getComputedStyle(control);
+      const rect = control.getBoundingClientRect();
+      return !(
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.pointerEvents === "none" ||
+        Number(style.opacity) < .05 ||
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        rect.bottom <= 0 ||
+        rect.top >= window.innerHeight
+      );
+    };
+    const spaceActivationTarget = (target) => {
+      if (!(target instanceof Element)) return null;
+      const control = target.closest(
+        'button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
+      );
+      return isRenderedControl(control) ? control : null;
+    };
+    const galleryArrowForDirection = (direction) => {
+      const section = pageSections[closestPageIndex()];
+      if (!section) return null;
+      const control = section.querySelector(
+        direction < 0 ? "[data-gallery-prev]" : "[data-gallery-next]"
+      );
+      return isRenderedControl(control) ? control : null;
+    };
+    const handlePageKeydown = (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const isSpace = event.code === "Space" || event.key === " " || event.key === "Spacebar";
+      const horizontalDirection =
+        event.key === "ArrowLeft" ? -1 :
+        event.key === "ArrowRight" ? 1 : 0;
+      const direction = isSpace
+        ? (event.shiftKey ? -1 : 1)
+        : PAGE_KEY_DIRECTIONS.get(event.key);
+      if (!direction && !horizontalDirection) return;
+      if (editableKeyTarget(event.target)) return;
+      if (horizontalDirection) {
+        if (event.shiftKey || document.body.classList.contains("modal-open")) return;
+        const galleryArrow = galleryArrowForDirection(horizontalDirection);
+        if (!galleryArrow) return;
+        event.preventDefault();
+        if (event.repeat || pageTurnLocked) return;
+        galleryArrow.click();
+        return;
+      }
+      const spaceControl = isSpace ? spaceActivationTarget(event.target) : null;
+      if (spaceControl) {
+        const openStory = document.querySelector(".story-modal.is-open");
+        if (openStory) {
+          if (openStory.contains(spaceControl)) return;
+          event.preventDefault();
+          return;
+        }
+        const focusedGallery = document.querySelector(".is-gallery-focus");
+        if (focusedGallery) {
+          if (focusedGallery.contains(spaceControl)) return;
+          event.preventDefault();
+          return;
+        }
+        return;
+      }
+      if (document.body.classList.contains("modal-open")) return;
+      event.preventDefault();
+      if (event.repeat || pageTurnLocked) return;
+      if (document.querySelector(".is-gallery-focus")) return;
+      setTopbarMenu(false);
+      closeSocialPopovers();
+      releaseWheelGesture();
+      const current = closestPageIndex();
+      const targetIndex = Math.max(0, Math.min(pageSections.length - 1, current + direction));
+      if (targetIndex === current) return;
+      turnToPage(targetIndex);
+    };
+    window.addEventListener("keydown", handlePageKeydown, { passive: false });
 
     const hero = document.querySelector(".hero");
     const heroVideo = document.querySelector("#hero-video");
