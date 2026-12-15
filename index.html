@@ -207,20 +207,19 @@
     }
     button { font: inherit; }
     /*
-     * v3.1beta 键盘蓝框：只有 Tab 进入的键盘环模式才显示焦点框并隐藏鼠标。
+     * v3.1beta 键盘焦点：
+     *  · 桌面端用站内天蓝蓝框并隐藏鼠标；
+     *  · 手机 / iPadOS 挂 uses-native-focus-ring，不再覆盖 outline，交给系统焦点框。
      * 鼠标一动就摘掉 is-keyboard-ring，焦点与滚动位置都留在原处。
      */
-    html.is-keyboard-ring,
-    html.is-keyboard-ring body,
-    html.is-keyboard-ring body * { cursor: none !important; }
-    html.is-keyboard-ring :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus {
+    html.is-keyboard-ring:not(.uses-native-focus-ring),
+    html.is-keyboard-ring:not(.uses-native-focus-ring) body,
+    html.is-keyboard-ring:not(.uses-native-focus-ring) body * { cursor: none !important; }
+    html.is-keyboard-ring:not(.uses-native-focus-ring) :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus {
       outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
       outline-offset: var(--focus-ring-offset) !important;
     }
-    html.is-keyboard-ring .gallery-tile:focus {
-      outline-offset: -3px !important;
-    }
-    html:not(.is-keyboard-ring) :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    html:not(.uses-native-focus-ring):not(.is-keyboard-ring) :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
       outline: none !important;
     }
     button,
@@ -9105,7 +9104,13 @@
       ["PageUp", -1]
     ]);
     const keyboardRingRoot = document.documentElement;
-    const desktopRingQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 801px)");
+    const usesNativeFocusRing =
+      /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+      window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    keyboardRingRoot.classList.toggle("uses-native-focus-ring", usesNativeFocusRing);
+    const wideRingQuery = window.matchMedia("(min-width: 801px)");
+    const isDesktopRingMode = () => !usesNativeFocusRing && wideRingQuery.matches;
     const RING_FOCUSABLE_SELECTOR = [
       "a[href]",
       "button:not([disabled])",
@@ -9148,7 +9153,7 @@
           section.querySelector(".gallery-index.is-open") ||
           section;
       }
-      if (desktopRingQuery.matches) return current ? [current] : [];
+      if (isDesktopRingMode()) return current ? [current] : [];
       /* 手机端（含 iOS 全键盘控制）保留顶部导航与回顶按钮，顺序与 DOM 一致。 */
       return [
         document.querySelector(".topbar"),
@@ -9199,12 +9204,12 @@
     )];
     const syncOutsideRingTabStops = () => {
       outsideRingControls.forEach((control) => {
-        if (desktopRingQuery.matches) control.tabIndex = -1;
+        if (isDesktopRingMode()) control.tabIndex = -1;
         else control.removeAttribute("tabindex");
       });
     };
     syncOutsideRingTabStops();
-    desktopRingQuery.addEventListener?.("change", syncOutsideRingTabStops);
+    wideRingQuery.addEventListener?.("change", syncOutsideRingTabStops);
     window.addEventListener("pointermove", (event) => {
       if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       const moved = !ringPointer ||
