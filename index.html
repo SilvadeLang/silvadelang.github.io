@@ -206,12 +206,22 @@
       transition: opacity var(--image-fade-duration) var(--ease-out);
     }
     button { font: inherit; }
-    :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    /*
+     * v3.1beta 键盘蓝框：只有 Tab 进入的键盘环模式才显示焦点框并隐藏鼠标。
+     * 鼠标一动就摘掉 is-keyboard-ring，焦点与滚动位置都留在原处。
+     */
+    html.is-keyboard-ring,
+    html.is-keyboard-ring body,
+    html.is-keyboard-ring body * { cursor: none !important; }
+    html.is-keyboard-ring :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus {
       outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
       outline-offset: var(--focus-ring-offset) !important;
     }
-    .gallery-tile:focus-visible {
+    html.is-keyboard-ring .gallery-tile:focus {
       outline-offset: -3px !important;
+    }
+    html:not(.is-keyboard-ring) :where(a[href], button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+      outline: none !important;
     }
     button,
     [role="button"] {
@@ -287,10 +297,6 @@
       backface-visibility: hidden;
       will-change: transform;
       transition: color .18s var(--ease-default), transform .18s var(--ease-default);
-    }
-        .topnav a:focus-visible {
-    color: var(--ice);
-    transform: translateZ(0) scale(1.055);
     }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .topnav a:hover {
@@ -519,11 +525,6 @@
       opacity: 1;
       pointer-events: auto;
       transform: none;
-    }
-        .home-return:focus-visible {
-    background: var(--ice);
-    color: var(--ink);
-    outline: none;
     }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .home-return:hover {
@@ -765,11 +766,6 @@
       transition: opacity .22s var(--ease-default);
     }
     .lang-toggle.is-swapping .lang-toggle-label { opacity: 0; }
-        .lang-toggle:focus-visible {
-    border-color: var(--ice-strong);
-    background: var(--ice);
-    outline: none;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .lang-toggle:hover {
       border-color: var(--ice-strong);
@@ -844,9 +840,6 @@
     .timeline-story-trigger p {
       transform-origin: left center;
       transition: transform .26s var(--ease-default);
-    }
-    .timeline-story-trigger:focus-visible {
-      outline: none;
     }
     /*
      * 平板竖屏这类窄栏：02 的编号「02 / Hrosgaard」会顶到右上角的 READ ARCHIVE
@@ -987,12 +980,6 @@
       font-size: 1.1rem;
       letter-spacing: 0;
     }
-        .story-language:focus-visible,
-    .story-close:focus-visible {
-    border-color: var(--ice-strong);
-    background: var(--ice);
-    outline: none;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .story-language:hover,
       html:not(.is-touch-input):not(.is-scrolling) .story-close:hover {
@@ -1060,12 +1047,6 @@
       background: rgba(238, 243, 246, .12);
       color: var(--paper);
     }
-        .works .gallery-nav:focus-visible,
-    .works .gallery-arrow:focus-visible:not(:disabled) {
-    border-color: var(--ice-strong);
-    background: var(--ice-strong);
-    color: #fff;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .works .gallery-nav:hover,
       html:not(.is-touch-input):not(.is-scrolling) .works .gallery-arrow:hover:not(:disabled) {
@@ -1096,10 +1077,6 @@
     .works .gallery-index-title { color: var(--ice); }
     .works .gallery-index-item { color: var(--paper); }
     .works .gallery-index-item small { color: #8b9aa4; }
-        .works .gallery-index-item:focus-visible {
-    border-color: var(--ice-strong);
-    background: rgba(37, 189, 226, .18);
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .works .gallery-index-item:hover {
       border-color: var(--ice-strong);
@@ -1219,12 +1196,6 @@
        * 两个位置差多少跟机身高度有关，直接挪过去就是原地跳一下。
        */
       transition: background .2s var(--ease-default), color .2s var(--ease-default), border-color .2s var(--ease-default), opacity .18s var(--ease-default);
-    }
-        .gallery-nav:focus-visible {
-    border-color: var(--ice-strong);
-    background: var(--ice-strong);
-    color: #fff;
-    outline: none;
     }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-nav:hover {
@@ -1354,11 +1325,6 @@
       cursor: pointer;
       transition: background .28s var(--ease-default), border-color .28s var(--ease-default);
     }
-        .gallery-index-item:focus-visible {
-    border-color: rgba(11, 27, 38, .2);
-    background: rgba(11, 27, 38, .06);
-    outline: none;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-index-item:hover {
       border-color: rgba(11, 27, 38, .2);
@@ -1443,10 +1409,8 @@
       border: 1px dashed rgba(181, 210, 225, .34);
       background: rgba(148, 168, 180, .2);
     }
-    /* 桌面端鼠标移上去（键盘聚焦、进入相册）时，堆叠会轻轻摊开 */
-        .suit-set:focus-visible .suit-set-stack img,
+    /* 桌面端鼠标移上去、进入相册时，堆叠会轻轻摊开；纯蓝框停留不摊开。 */
     .suit-set.is-unfolding .suit-set-stack img,
-    .suit-set:focus-visible .suit-set-stack-slot,
     .suit-set.is-unfolding .suit-set-stack-slot {
     transform: translate(calc(var(--tx, 0px) * 1.55), calc(var(--ty, 0px) * 1.55));
     }
@@ -1456,7 +1420,6 @@
       transform: translate(calc(var(--tx, 0px) * 1.55), calc(var(--ty, 0px) * 1.55));
       }
     }
-    .suit-set:focus-visible { outline: none; }
     /* 稿件首图是横图，第一层堆叠卡用横版 */
     .gallery-shell[data-shape="landscape"] .suit-set { aspect-ratio: 3 / 2; }
     /* 空堆叠：占位卡，不能点开 */
@@ -1611,7 +1574,6 @@
       html:not(.is-touch-input):not(.is-scrolling) .gallery-tile:hover img { transform: scale(calc(var(--tile-zoom, 1) * 1.06));
       }
     }
-    .gallery-tile:focus-visible { outline: 2px solid var(--ice-strong); outline-offset: -2px; }
 
     /*
      * 委托页专用：相册第一层堆叠用"轻量绘制"——每层图不再是 34px 大模糊阴影 + 深描边，
@@ -1702,16 +1664,10 @@
       transform: translateY(.3rem);
       transition: opacity .22s var(--ease-default), transform .22s var(--ease-default);
     }
-    /* 略放大：整卡悬停 / 键盘聚焦时生效 */
-        .gallery-shell[data-layout="wallpaper"] .gallery-tile:focus-visible img { transform: scale(1.045);
-    }
+    /* 略放大：只在鼠标悬停时生效，纯蓝框停留不触发展开。 */
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-shell[data-layout="wallpaper"] .gallery-tile:hover img { transform: scale(1.045);
       }
-    }
-        .gallery-shell[data-layout="wallpaper"] .gallery-tile:focus-visible .gallery-tile-open {
-    opacity: .95;
-    transform: none;
     }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-shell[data-layout="wallpaper"] .gallery-tile:hover .gallery-tile-open {
@@ -1812,10 +1768,6 @@
       background-position: 0 0, 100% 0, 0 100%, 100% 100%;
       background-repeat: no-repeat;
     }
-        .gallery-overview-toggle:focus-visible {
-    background: rgba(112, 215, 239, .16);
-    color: #fff;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-overview-toggle:hover {
       background: rgba(112, 215, 239, .16);
@@ -1895,11 +1847,6 @@
       stroke-width: 1.8;
       stroke-linecap: round;
     }
-        .gallery-overview-close:focus-visible {
-    border-color: var(--ice-strong);
-    background: var(--ice-strong);
-    color: #06121a;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-overview-close:hover {
       border-color: var(--ice-strong);
@@ -1977,13 +1924,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-        .gallery-overview-item:focus-visible .gallery-overview-thumb img { transform: scale(1.05);
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-overview-item:hover .gallery-overview-thumb img { transform: scale(1.05);
       }
-    }
-        .gallery-overview-item:focus-visible .gallery-overview-thumb { border-color: var(--ice-strong);
     }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-overview-item:hover .gallery-overview-thumb { border-color: var(--ice-strong);
@@ -1994,7 +1937,6 @@
       box-shadow: var(--shadow-selection);
     }
     .gallery-overview-item.is-current .gallery-overview-name { color: var(--ice); }
-    .gallery-overview-item:focus-visible { outline: 2px solid var(--ice-strong); outline-offset: 2px; }
 
     /* 从总览跳过去的那张卡片闪一圈天蓝，方便定位 */
     .gallery-tile.is-aimed .gallery-tile-frame,
@@ -2116,12 +2058,6 @@
     }
     .gallery-arrow[data-gallery-next]::before { transform: translateY(-1px) rotate(45deg); }
     .gallery-arrow[data-gallery-prev]::before { transform: translateY(-1px) rotate(-135deg); }
-        .gallery-arrow:focus-visible:not(:disabled) {
-    border-color: var(--ice-strong);
-    background: var(--ice-strong);
-    color: #fff;
-    outline: none;
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .gallery-arrow:hover:not(:disabled) {
       border-color: var(--ice-strong);
@@ -2247,11 +2183,6 @@
       transform: translateY(.35rem);
       transition: opacity .22s var(--ease-default), transform .22s var(--ease-default);
     }
-        .social-link[data-social="bilibili"]:focus-visible .social-link-cta,
-        .social-link[data-social="x"]:focus-visible .social-link-cta {
-    opacity: .9;
-    transform: translateY(0);
-    }
     @media (hover: hover) {
       html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="bilibili"]:hover .social-link-cta,
       html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="x"]:hover .social-link-cta {
@@ -2282,9 +2213,7 @@
         transition: transform .24s var(--ease-ui);
       }
       html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="bilibili"]:hover > strong,
-      html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="x"]:hover > strong,
-      .social-link[data-social="bilibili"]:focus-visible > strong,
-      .social-link[data-social="x"]:focus-visible > strong {
+      html:not(.is-touch-input):not(.is-scrolling) .social-link[data-social="x"]:hover > strong {
         transform: translateY(-1.75rem);
       }
     }
@@ -2783,10 +2712,6 @@
        * 手机端不要桌面同款的"摊开"效果：手指点一下卡片会留下 hover/focus 状态，
        * 堆叠会散开又收回，看着像多余的小动画。手机端只在真正进入相册那一刻展开。
        */
-            .suit-set:focus-visible .suit-set-stack img,
-      .suit-set:focus-visible .suit-set-stack-slot {
-      transform: translate(var(--tx, 0px), var(--ty, 0px));
-      }
       @media (hover: hover) {
         html:not(.is-touch-input):not(.is-scrolling) .suit-set:hover .suit-set-stack img,
         html:not(.is-touch-input):not(.is-scrolling) .suit-set:hover .suit-set-stack-slot {
@@ -3603,11 +3528,6 @@
         border-color: rgba(238, 243, 246, .3);
         color: var(--paper);
       }
-            .gallery-shell[data-level="detail"] .gallery-arrow:focus-visible:not(:disabled) {
-      border-color: var(--ice-strong);
-      background: var(--ice-strong);
-      color: #fff;
-      }
       @media (hover: hover) {
         html:not(.is-touch-input):not(.is-scrolling) .gallery-shell[data-level="detail"] .gallery-arrow:hover:not(:disabled) {
         border-color: var(--ice-strong);
@@ -3619,11 +3539,6 @@
         background: rgba(238, 243, 246, .12);
         border-color: rgba(238, 243, 246, .3);
         color: var(--paper);
-      }
-            .gallery-shell[data-level="detail"] .gallery-nav:focus-visible {
-      border-color: var(--ice-strong);
-      background: var(--ice-strong);
-      color: #fff;
       }
       @media (hover: hover) {
         html:not(.is-touch-input):not(.is-scrolling) .gallery-shell[data-level="detail"] .gallery-nav:hover {
@@ -8511,7 +8426,7 @@
       const modal = storyModals.find((item) => item.dataset.storyModal === trigger.dataset.storyTrigger);
       trigger.addEventListener("click", () => { void openStoryModal(modal, trigger); });
       trigger.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === "Enter") {
           event.preventDefault();
           void openStoryModal(modal, trigger);
         }
@@ -8647,7 +8562,7 @@
         setSocialPopover(link, !link.classList.contains("is-popover-open"));
       });
       link.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === "Enter") {
           event.preventDefault();
           setSocialPopover(link, !link.classList.contains("is-popover-open"));
         }
@@ -8689,7 +8604,10 @@
       setTopbarMenu(false);
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") setTopbarMenu(false);
+      if (event.key !== "Escape" || !topbarMenu?.classList.contains("is-open")) return;
+      const restoreFocus = topbarMenu.contains(document.activeElement);
+      setTopbarMenu(false);
+      if (restoreFocus) topbarMenuToggle?.focus({ preventScroll: true });
     });
 
     const navLinks = [...document.querySelectorAll(".topnav a, .topbar-menu a")];
@@ -9174,11 +9092,11 @@
     };
 
     /*
-     * 键盘翻页：方向键上下、Page Up / Page Down、空格都按一整页计算；
-     * Shift + 空格向上翻。左右方向键等同于点击当前相册页实际可见的
-     * 左 / 右箭头（含第三层灯箱）。输入框、当前可见的按钮 / 自定义控件
-     * （空格用于激活）、剧情弹窗和第三层灯箱保持各自的键盘行为；
-     * 旧焦点已经隐藏或被灯箱覆盖时，不会误触底下的按钮。
+     * v3.1beta 键盘操作：
+     *  · 上下方向键 / Page Up / Page Down / 空格翻整页，Shift + 空格向上；
+     *  · Tab / Shift + Tab 只在当前页（或当前弹窗）可见控件间循环，preventScroll；
+     *  · Tab 蓝框模式隐藏鼠标并暂停 hover；鼠标一动立即退出，焦点与滚动位置保留；
+     *  · Enter 才触发蓝框内的按钮 / 链接，空格不再激活控件；左右键仍等同点击相册箭头。
      */
     const PAGE_KEY_DIRECTIONS = new Map([
       ["ArrowDown", 1],
@@ -9186,6 +9104,17 @@
       ["ArrowUp", -1],
       ["PageUp", -1]
     ]);
+    const keyboardRingRoot = document.documentElement;
+    const desktopRingQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 801px)");
+    const RING_FOCUSABLE_SELECTOR = [
+      "a[href]",
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "summary",
+      '[tabindex]:not([tabindex="-1"])'
+    ].join(",");
     const editableKeyTarget = (target) => {
       if (!(target instanceof Element)) return false;
       return Boolean(
@@ -9208,13 +9137,106 @@
         rect.top >= window.innerHeight
       );
     };
-    const spaceActivationTarget = (target) => {
-      if (!(target instanceof Element)) return null;
-      const control = target.closest(
-        'button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
-      );
-      return isRenderedControl(control) ? control : null;
+    const ringScopes = () => {
+      const openStory = document.querySelector(".story-modal.is-open");
+      if (openStory) return [openStory];
+      const section = pageSections[closestPageIndex()];
+      let current = section;
+      if (section) {
+        current =
+          section.querySelector(".gallery-overview.is-open") ||
+          section.querySelector(".gallery-index.is-open") ||
+          section;
+      }
+      if (desktopRingQuery.matches) return current ? [current] : [];
+      /* 手机端（含 iOS 全键盘控制）保留顶部导航与回顶按钮，顺序与 DOM 一致。 */
+      return [
+        document.querySelector(".topbar"),
+        current,
+        document.querySelector(".home-return")
+      ].filter(Boolean);
     };
+    const ringCandidates = () => {
+      const result = [];
+      const seen = new Set();
+      ringScopes().forEach((scope) => {
+        const nodes = [
+          ...(scope.matches?.(RING_FOCUSABLE_SELECTOR) ? [scope] : []),
+          ...scope.querySelectorAll(RING_FOCUSABLE_SELECTOR)
+        ];
+        nodes.forEach((control) => {
+          if (seen.has(control)) return;
+          seen.add(control);
+          if (!(control instanceof HTMLElement) || control.tabIndex < 0) return;
+          if (control.closest('[inert], [aria-hidden="true"]')) return;
+          if (!isRenderedControl(control)) return;
+          const rect = control.getBoundingClientRect();
+          if (rect.right <= 0 || rect.left >= window.innerWidth) return;
+          result.push(control);
+        });
+      });
+      return result;
+    };
+    let ringPointer = null;
+    let ringPointerAt = -1e9;
+    const enterKeyboardRing = () => {
+      /*
+       * is-touch-input 本来就是全站 hover 规则的总闸；蓝框期间借它冻结所有鼠标悬停态。
+       * 鼠标真的移动时，下面已有的 pointermove 逻辑会摘掉它并恢复正常 hover。
+       */
+      keyboardRingRoot.classList.add("is-keyboard-ring", "is-touch-input");
+      closeSocialPopovers();
+    };
+    const exitKeyboardRing = () => {
+      keyboardRingRoot.classList.remove("is-keyboard-ring");
+    };
+    /*
+     * 桌面端让原生顺序焦点也跳过顶部导航与回顶；
+     * 手机端保留它们的 tabindex，供 iOS 全键盘控制按无障碍顺序选中。
+     */
+    const outsideRingControls = [...document.querySelectorAll(
+      ".topnav a, .topbar-menu a, [data-topbar-menu-toggle], .home-return"
+    )];
+    const syncOutsideRingTabStops = () => {
+      outsideRingControls.forEach((control) => {
+        if (desktopRingQuery.matches) control.tabIndex = -1;
+        else control.removeAttribute("tabindex");
+      });
+    };
+    syncOutsideRingTabStops();
+    desktopRingQuery.addEventListener?.("change", syncOutsideRingTabStops);
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      const moved = !ringPointer ||
+        event.clientX !== ringPointer.x ||
+        event.clientY !== ringPointer.y;
+      ringPointer = { x: event.clientX, y: event.clientY };
+      ringPointerAt = performance.now();
+      if (!moved || !keyboardRingRoot.classList.contains("is-keyboard-ring")) return;
+      exitKeyboardRing();
+      keyboardRingRoot.classList.remove("is-touch-input");
+    }, { passive: true });
+    window.addEventListener("pointerdown", (event) => {
+      ringPointerAt = performance.now();
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      if (keyboardRingRoot.classList.contains("is-keyboard-ring")) exitKeyboardRing();
+      keyboardRingRoot.classList.remove("is-touch-input");
+    }, { passive: true, capture: true });
+    window.addEventListener("touchstart", () => {
+      ringPointerAt = performance.now();
+      if (keyboardRingRoot.classList.contains("is-keyboard-ring")) exitKeyboardRing();
+    }, { passive: true, capture: true });
+    /*
+     * iOS 全键盘控制 / VoiceOver 若由系统移动焦点、没有把 Tab 交给网页，
+     * 仍以 focusin 激活蓝框；刚发生鼠标 / 触摸时不抢。
+     */
+    window.addEventListener("focusin", (event) => {
+      if (keyboardRingRoot.classList.contains("is-keyboard-ring")) return;
+      if (performance.now() - ringPointerAt < 500) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || editableKeyTarget(target)) return;
+      if (ringCandidates().includes(target)) enterKeyboardRing();
+    }, { passive: true });
     const galleryArrowForDirection = (direction) => {
       const section = pageSections[closestPageIndex()];
       if (!section) return null;
@@ -9223,8 +9245,29 @@
       );
       return isRenderedControl(control) ? control : null;
     };
+    const handleRingTab = (event) => {
+      event.preventDefault();
+      const candidates = ringCandidates();
+      if (!candidates.length) return;
+      enterKeyboardRing();
+      const active = document.activeElement;
+      const currentIndex = candidates.findIndex(
+        (control) => control === active || control.contains(active)
+      );
+      const step = event.shiftKey ? -1 : 1;
+      const nextIndex = currentIndex < 0
+        ? (event.shiftKey ? candidates.length - 1 : 0)
+        : (currentIndex + step + candidates.length) % candidates.length;
+      candidates[nextIndex].focus({ preventScroll: true });
+    };
     const handlePageKeydown = (event) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (editableKeyTarget(event.target)) return;
+      if (event.key === "Tab" && !event.defaultPrevented) {
+        handleRingTab(event);
+        return;
+      }
+      if (event.defaultPrevented) return;
       const isSpace = event.code === "Space" || event.key === " " || event.key === "Spacebar";
       const horizontalDirection =
         event.key === "ArrowLeft" ? -1 :
@@ -9233,7 +9276,6 @@
         ? (event.shiftKey ? -1 : 1)
         : PAGE_KEY_DIRECTIONS.get(event.key);
       if (!direction && !horizontalDirection) return;
-      if (editableKeyTarget(event.target)) return;
       if (horizontalDirection) {
         if (event.shiftKey || document.body.classList.contains("modal-open")) return;
         const galleryArrow = galleryArrowForDirection(horizontalDirection);
@@ -9243,32 +9285,25 @@
         galleryArrow.click();
         return;
       }
-      const spaceControl = isSpace ? spaceActivationTarget(event.target) : null;
-      if (spaceControl) {
-        const openStory = document.querySelector(".story-modal.is-open");
-        if (openStory) {
-          if (openStory.contains(spaceControl)) return;
-          event.preventDefault();
-          return;
-        }
-        const focusedGallery = document.querySelector(".is-gallery-focus");
-        if (focusedGallery) {
-          if (focusedGallery.contains(spaceControl)) return;
-          event.preventDefault();
-          return;
-        }
+      if (document.body.classList.contains("modal-open")) {
+        if (
+          isSpace &&
+          event.target instanceof Element &&
+          event.target.closest(RING_FOCUSABLE_SELECTOR)
+        ) event.preventDefault();
         return;
       }
-      if (document.body.classList.contains("modal-open")) return;
       event.preventDefault();
       if (event.repeat || pageTurnLocked) return;
       if (document.querySelector(".is-gallery-focus")) return;
-      setTopbarMenu(false);
-      closeSocialPopovers();
-      releaseWheelGesture();
       const current = closestPageIndex();
       const targetIndex = Math.max(0, Math.min(pageSections.length - 1, current + direction));
       if (targetIndex === current) return;
+      exitKeyboardRing();
+      document.activeElement instanceof HTMLElement && document.activeElement.blur();
+      setTopbarMenu(false);
+      closeSocialPopovers();
+      releaseWheelGesture();
       turnToPage(targetIndex);
     };
     window.addEventListener("keydown", handlePageKeydown, { passive: false });
@@ -9452,7 +9487,9 @@
     topbarMenuToggle?.addEventListener("touchend", endTapFlash, { passive: true });
     topbarMenuToggle?.addEventListener("touchcancel", endTapFlash, { passive: true });
     document.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "mouse") touchInputRoot.classList.remove("is-touch-input");
+      if (event.pointerType === "mouse" && !keyboardRingRoot.classList.contains("is-keyboard-ring")) {
+        touchInputRoot.classList.remove("is-touch-input");
+      }
     }, { passive: true });
     /*
      * 手机端：顶部灰条（Silvade / 雪线档案）从屏幕最上沿到底边整条都设为"无操作"。
