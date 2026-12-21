@@ -2135,6 +2135,9 @@
       padding: 1.2rem;
       color: #a7b8c1;
       cursor: pointer;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-user-drag: none;
       transition: color .25s var(--ease-default), background-color .25s var(--ease-default);
     }
     .social-link + .social-link { border-left: 1px solid var(--line); }
@@ -2173,6 +2176,7 @@
       position: absolute;
       right: 1.2rem;
       bottom: 1.2rem;
+      pointer-events: none;
       color: currentColor;
       font-family: var(--sans);
       font-size: .58rem;
@@ -2241,16 +2245,21 @@
       transform: translateY(0) scale(1);
     }
     /*
-     * 在已打开的社媒弹窗里按下鼠标开始拖选时，只允许选中弹窗内文字；
-     * 拖出弹窗不能把底层页面正文 / 图片文字一起带入选区。
+     * 在社媒卡片或其弹窗里按下鼠标开始拖选时，只允许选中当前卡片内文字；
+     * 拖出卡片不能把底层页面正文 / 图片文字一起带入选区。
      */
     html.is-social-selecting,
     html.is-social-selecting body {
       -webkit-user-select: none !important;
       user-select: none !important;
     }
-    html.is-social-selecting .social-popover,
-    html.is-social-selecting .social-popover * {
+    html.is-social-selecting .social-link,
+    html.is-social-selecting .social-link * {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+    }
+    html.is-social-selecting .social-link.is-selection-source,
+    html.is-social-selecting .social-link.is-selection-source * {
       -webkit-user-select: text !important;
       user-select: text !important;
     }
@@ -3998,12 +4007,12 @@
                 </div>
               </div>
             </div>
-            <a class="social-link" data-social="bilibili" href="https://space.bilibili.com/52238758" target="_blank" rel="noopener" aria-label="打开哔哩哔哩个人空间">
+            <a class="social-link" data-social="bilibili" href="https://space.bilibili.com/52238758" target="_blank" rel="noopener" draggable="false" aria-label="打开哔哩哔哩个人空间">
               <span>bilibili</span>
               <strong>@锡尔维德</strong>
               <span class="social-link-cta" aria-hidden="true">OPEN PROFILE<svg class="arrow-ne" viewBox="0 0 12 12" focusable="false"><path d="M3.4 8.6 8.6 3.4M4.9 3.4h3.7v3.7"/></svg></span>
             </a>
-            <a class="social-link" data-social="x" href="https://x.com/silvadelang" target="_blank" rel="noopener" aria-label="打开 X 个人主页">
+            <a class="social-link" data-social="x" href="https://x.com/silvadelang" target="_blank" rel="noopener" draggable="false" aria-label="打开 X 个人主页">
               <span>X</span>
               <strong>@SilvadeLang</strong>
               <span class="social-link-cta" aria-hidden="true">OPEN PROFILE<svg class="arrow-ne" viewBox="0 0 12 12" focusable="false"><path d="M3.4 8.6 8.6 3.4M4.9 3.4h3.7v3.7"/></svg></span>
@@ -8482,68 +8491,28 @@
      */
     let pendingSocialLink = null;
     const socialCardLinks = [...document.querySelectorAll(".social-link")];
-    const SOCIAL_CM_PX = 37.7952755906;
-    let activeSocialHoverLink = null;
     let socialSelectionLink = null;
     let socialSelectionOrigin = null;
     let socialSelectionMoved = false;
     let socialSuppressNextClick = false;
-    let socialPointer = { x: -Infinity, y: -Infinity };
     /*
-     * 进场只认原来的卡片矩形；指针已经进入卡片后才启用离场保留区：
-     *  · QQ：左 / 上 / 下外扩 1cm，右缘不外扩；
-     *  · 其余卡片：右外扩 2cm，上 / 下外扩 1cm，左缘不外扩。
+     * 不做任何悬停外扩；唯一延长显示的条件是卡片或其弹窗内部有非空文字选区。
      */
-    const expandSocialExitRect = (link, rect) => {
-      if (link.dataset.social === "qq") {
-        return {
-          left: rect.left - SOCIAL_CM_PX,
-          right: rect.right,
-          top: rect.top - SOCIAL_CM_PX,
-          bottom: rect.bottom + SOCIAL_CM_PX
-        };
-      }
-      return {
-        left: rect.left,
-        right: rect.right + SOCIAL_CM_PX * 2,
-        top: rect.top - SOCIAL_CM_PX,
-        bottom: rect.bottom + SOCIAL_CM_PX
-      };
+    const selectionInsideSocialLink = (link) => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return false;
+      const range = selection.getRangeAt(0);
+      const container = range.commonAncestorContainer;
+      const element = container.nodeType === 1 ? container : container.parentElement;
+      return Boolean(element && link.contains(element));
     };
-    const socialExitZone = (link) => expandSocialExitRect(link, link.getBoundingClientRect());
-    const pointInRect = (x, y, rect) =>
-      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    /*
-     * 弹窗打开时还有 scale(.72)→1 的入场动画；保留区必须用不受 transform
-     * 影响的最终几何，否则动画未结束就往底部划会按缩小后的矩形误关。
-     */
-    const socialPopoverBox = (popover) => {
-      const style = window.getComputedStyle(popover);
-      const left = parseFloat(style.left);
-      const top = parseFloat(style.top);
-      const width = parseFloat(style.width);
-      const height = parseFloat(style.height);
-      if ([left, top, width, height].every(Number.isFinite)) {
-        return { left, right: left + width, top, bottom: top + height };
-      }
-      return popover.getBoundingClientRect();
-    };
-    const socialPointInStayZone = (link, x, y) => {
-      if (pointInRect(x, y, socialExitZone(link))) return true;
-      const popover = link.querySelector(".social-popover.is-open");
-      return Boolean(
-        popover &&
-        pointInRect(x, y, expandSocialExitRect(link, socialPopoverBox(popover)))
-      );
-    };
-    const setActiveSocialHover = (link) => {
-      if (activeSocialHoverLink && activeSocialHoverLink !== link) {
-        const previous = activeSocialHoverLink;
-        previous.classList.remove("is-hover-held");
-        if (previous.classList.contains("is-popover-open")) setSocialPopover(previous, false);
-      }
-      activeSocialHoverLink = link;
-      link.classList.add("is-hover-held");
+    const syncSocialSelectionHold = () => {
+      socialCardLinks.forEach((link) => {
+        link.classList.toggle(
+          "is-hover-held",
+          socialSelectionLink === link || selectionInsideSocialLink(link)
+        );
+      });
     };
     function closeSocialPopoversOnScroll() {
       const anyOpen = socialPopoverLinks.some((item) => item.classList.contains("is-popover-open"));
@@ -8571,10 +8540,12 @@
         if (link === except) return;
         if (socialSelectionLink === link) {
           socialSelectionLink = null;
+          socialSelectionOrigin = null;
+          socialSelectionMoved = false;
+          link.classList.remove("is-selection-source");
           document.documentElement.classList.remove("is-social-selecting");
         }
         link.classList.remove("is-hover-held");
-        if (activeSocialHoverLink === link) activeSocialHoverLink = null;
         link.classList.remove("is-popover-open");
         link.setAttribute("aria-expanded", "false");
         link.querySelector(".social-popover")?.classList.remove("is-open");
@@ -8626,60 +8597,78 @@
       if (!open) {
         if (socialSelectionLink === link) {
           socialSelectionLink = null;
+          socialSelectionOrigin = null;
+          socialSelectionMoved = false;
+          link.classList.remove("is-selection-source");
           document.documentElement.classList.remove("is-social-selecting");
         }
-        link.classList.remove("is-hover-held");
-        if (activeSocialHoverLink === link) activeSocialHoverLink = null;
+        if (!selectionInsideSocialLink(link)) link.classList.remove("is-hover-held");
       }
     };
     /*
-     * 卡片与弹窗各有一条 pointerleave；120ms 后若指针仍在离场保留区或弹窗内，
-     * 就继续保留。指针一旦离开整个保留区，pointermove 会立即摘掉 is-hover-held。
+     * 卡片与弹窗各有一条 pointerleave；只要内部有文字选区，120ms 后仍保持展开。
+     * 选区被清除后 selectionchange 会移除 is-hover-held，并在指针不在卡内时收起。
      */
     const scheduleSocialClose = (link) => {
-      if (socialSelectionLink === link) return;
+      if (socialSelectionLink === link || selectionInsideSocialLink(link)) return;
       window.clearTimeout(socialCloseTimer);
       socialCloseTimer = window.setTimeout(() => {
         socialCloseTimer = 0;
+        if (!socialHoverQuery.matches) return;
+        const popover = link.querySelector(".social-popover.is-open");
         if (
-          socialHoverQuery.matches &&
-          activeSocialHoverLink === link &&
-          socialPointInStayZone(link, socialPointer.x, socialPointer.y)
+          socialSelectionLink === link ||
+          selectionInsideSocialLink(link) ||
+          link.matches(":hover") ||
+          popover?.matches(":hover")
         ) return;
         setSocialPopover(link, false);
       }, 120);
     };
 
     socialCardLinks.forEach((link) => {
-      link.addEventListener("pointerenter", (event) => {
-        if (!socialHoverQuery.matches || socialSelectionLink) return;
-        socialPointer = { x: event.clientX, y: event.clientY };
-        setActiveSocialHover(link);
-      });
+      link.addEventListener("pointerdown", (event) => {
+        if (!socialHoverQuery.matches || event.button !== 0) return;
+        if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        socialSelectionLink = link;
+        socialSelectionOrigin = { x: event.clientX, y: event.clientY };
+        socialSelectionMoved = false;
+        window.clearTimeout(socialCloseTimer);
+        socialCloseTimer = 0;
+        link.classList.add("is-selection-source", "is-hover-held");
+        document.documentElement.classList.add("is-social-selecting");
+      }, { capture: true });
     });
     window.addEventListener("pointermove", (event) => {
-      if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-      socialPointer = { x: event.clientX, y: event.clientY };
-      if (!socialHoverQuery.matches || !activeSocialHoverLink) return;
-      if (socialSelectionLink) {
-        if (
-          !socialSelectionMoved &&
-          socialSelectionOrigin &&
-          Math.hypot(event.clientX - socialSelectionOrigin.x, event.clientY - socialSelectionOrigin.y) >= 4
-        ) socialSelectionMoved = true;
-        return;
-      }
-      if (socialPointInStayZone(activeSocialHoverLink, event.clientX, event.clientY)) return;
-      const leaving = activeSocialHoverLink;
-      activeSocialHoverLink = null;
-      leaving.classList.remove("is-hover-held");
-      if (leaving.classList.contains("is-popover-open")) scheduleSocialClose(leaving);
+      if (
+        socialSelectionLink &&
+        !socialSelectionMoved &&
+        socialSelectionOrigin &&
+        Math.hypot(event.clientX - socialSelectionOrigin.x, event.clientY - socialSelectionOrigin.y) >= 4
+      ) socialSelectionMoved = true;
     }, { passive: true });
+    document.addEventListener("selectionchange", () => {
+      syncSocialSelectionHold();
+      if (socialSelectionLink) return;
+      socialPopoverLinks.forEach((link) => {
+        if (!link.classList.contains("is-popover-open")) return;
+        if (
+          selectionInsideSocialLink(link) ||
+          link.matches(":hover") ||
+          link.querySelector(".social-popover.is-open")?.matches(":hover")
+        ) return;
+        scheduleSocialClose(link);
+      });
+    });
 
     socialPopoverLinks.forEach((link) => {
       const popover = link.querySelector(".social-popover");
       link.addEventListener("pointerenter", () => {
-        if (!socialHoverQuery.matches || socialSelectionLink) return;
+        if (
+          !socialHoverQuery.matches ||
+          socialSelectionLink ||
+          socialCardLinks.some((item) => item !== link && selectionInsideSocialLink(item))
+        ) return;
         /* 翻页 / 滚动过程中指针会扫过卡片，这时先记下，等页面停稳再开 */
         if (document.documentElement.classList.contains("is-scrolling")) {
           pendingSocialLink = link;
@@ -8694,19 +8683,6 @@
       popover?.addEventListener("pointerleave", () => {
         if (socialHoverQuery.matches) scheduleSocialClose(link);
       });
-      popover?.addEventListener("pointerdown", (event) => {
-        if (!socialHoverQuery.matches || event.button !== 0) return;
-        if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-        if (!link.classList.contains("is-popover-open")) return;
-        socialPointer = { x: event.clientX, y: event.clientY };
-        socialSelectionLink = link;
-        socialSelectionOrigin = { x: event.clientX, y: event.clientY };
-        socialSelectionMoved = false;
-        window.clearTimeout(socialCloseTimer);
-        socialCloseTimer = 0;
-        setActiveSocialHover(link);
-        document.documentElement.classList.add("is-social-selecting");
-      }, { capture: true });
       link.addEventListener("click", (event) => {
         if (socialHoverQuery.matches) return;
         event.preventDefault();
@@ -8721,15 +8697,24 @@
     });
     const finishSocialSelection = (event) => {
       if (!socialSelectionLink) return;
+      const link = socialSelectionLink;
       const wasDrag = socialSelectionMoved && event?.type === "pointerup";
       socialSelectionLink = null;
       socialSelectionOrigin = null;
       socialSelectionMoved = false;
+      link.classList.remove("is-selection-source");
       document.documentElement.classList.remove("is-social-selecting");
       if (wasDrag) {
         socialSuppressNextClick = true;
         window.setTimeout(() => { socialSuppressNextClick = false; }, 0);
       }
+      syncSocialSelectionHold();
+      if (
+        link.classList.contains("is-popover-open") &&
+        !selectionInsideSocialLink(link) &&
+        !link.matches(":hover") &&
+        !link.querySelector(".social-popover.is-open")?.matches(":hover")
+      ) scheduleSocialClose(link);
     };
     window.addEventListener("pointerup", finishSocialSelection, { passive: true });
     window.addEventListener("pointercancel", finishSocialSelection, { passive: true });
