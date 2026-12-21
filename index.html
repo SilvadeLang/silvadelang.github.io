@@ -207,7 +207,7 @@
     }
     button { font: inherit; }
     /*
-     * v3.1beta 键盘焦点：
+     * v3.1 键盘焦点：
      *  · 桌面端用站内天蓝蓝框并隐藏鼠标；
      *  · 手机 / iPadOS 挂 uses-native-focus-ring，不再覆盖 outline，交给系统焦点框。
      * 鼠标一动就摘掉 is-keyboard-ring，焦点与滚动位置都留在原处。
@@ -4002,8 +4002,8 @@
                   <li><span>Rednote</span><strong>@锡尔维德</strong></li>
                   <li><span>TikTok</span><strong>@Silvade</strong></li>
                   <li><span>Weibo</span><strong>@LangSabre</strong></li>
-                  <li><span>Arknights</span><strong>@锡尔维德#3260</strong></li>
                   <li><span>Steam</span><strong>@Silvade</strong></li>
+                  <li><span>E-MAIL</span><strong>silvadelang@qq.com</strong></li>
                 </ul>
               </div>
             </div>
@@ -4012,7 +4012,7 @@
             <span>Designed for a quiet, blue-edged world.</span>
             <span class="footer-sign">
               <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-              <span>Last updated 14/12/2026 · v3.1beta</span>
+              <span>Last updated 15/12/2026 · v3.1</span>
               <!--
                 签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
                 （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
@@ -4247,26 +4247,32 @@
           {
             id: "set-01",
             title: "2026 Snapshots",
-            count: 16,
-            /* 槟城市政厅面具照（16）提到最前；其余堆叠顺序沿用 01 / 02 / 04。 */
-            stackOrder: [16, 1, 2, 4],
-            stackFocusByIndex: { 16: "68% 70%" },
+            count: 18,
             /*
-             * 第三层左下角地点，按照片编号一一对应；2027 Snapshots 也用同一字段，
+             * 2026-12-15：两张上海新照插到最前，原 01–16 顺延为 03–18。
+             * 封面仍是槟城市政厅面具照（原 16 → 现 18）；其余堆叠层原 01 / 02 / 04
+             * 顺延后为 03 / 04 / 06，即 [18, 3, 4, 6]。
+             */
+            stackOrder: [18, 3, 4, 6],
+            stackFocusByIndex: { 18: "68% 70%" },
+            /*
+             * 第三层左下角地点，按照片编号一一对应；后续 Snapshots 也用同一字段，
              * 后续新增相册时按“片号: 地点”顺序填入 detailLocations 即可。
              */
             detailLocations: [
               "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI",
-              "SHANGHAI", "SHANGHAI", "SHANGHAI",
+              "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI",
               "JIAXING", "JIAXING", "JIAXING", "JIAXING", "JIAXING",
               "SHANGHAI",
               "PENANG", "PENANG", "PENANG"
             ],
             /*
-             * 08-16：08 居中；09-12 为竖版人像；13-15 人物偏左，按横位取景；
-             * 16 为竖图且人物偏右下，竖条裁切时向下带一点。
+             * 新 01 / 02 是竖图，恰好铺满 3:4 缩略图；旧 01–16 顺延为 03–18：
+             * 原 08 → 新 10 居中；原 09–12 为竖版人像；原 13–15 → 新 15–17 人物偏左；
+             * 原 16 → 新 18 为竖图且人物偏右下，竖条裁切时向下带一点。
              */
             credits: [
+              null, null,
               null, null, null, null, null, null, null,
               { focus: "50% 50%" },
               null, null, null, null,
@@ -4333,8 +4339,8 @@
               null
             ]
           },
-          /* 2026 冬兽聚：Coming soon 预留，count: 0 自动渲染占位卡且不进入目录。 */
-          { id: "set-04", title: "2026 冬兽聚", count: 0 }
+          /* 2027 云幽岛：Coming soon 预留，count: 0 自动渲染占位卡且不进入目录。 */
+          { id: "set-04", title: "2027 云幽岛", count: 0 }
         ]
       },
       commissions: {
@@ -9091,7 +9097,7 @@
     };
 
     /*
-     * v3.1beta 键盘操作：
+     * v3.1 键盘操作：
      *  · 上下方向键 / Page Up / Page Down / 空格翻整页，Shift + 空格向上；
      *  · Tab / Shift + Tab 只在当前页（或当前弹窗）可见控件间循环，preventScroll；
      *  · Tab 蓝框模式隐藏鼠标并暂停 hover；鼠标一动立即退出，焦点与滚动位置保留；
