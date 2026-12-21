@@ -8476,8 +8476,7 @@
      *  · QQ：左 / 上 / 下外扩 1cm，右缘不外扩；
      *  · 其余卡片：右外扩 2cm，上 / 下外扩 1cm，左缘不外扩。
      */
-    const socialExitZone = (link) => {
-      const rect = link.getBoundingClientRect();
+    const expandSocialExitRect = (link, rect) => {
       if (link.dataset.social === "qq") {
         return {
           left: rect.left - SOCIAL_CM_PX,
@@ -8493,12 +8492,31 @@
         bottom: rect.bottom + SOCIAL_CM_PX
       };
     };
+    const socialExitZone = (link) => expandSocialExitRect(link, link.getBoundingClientRect());
     const pointInRect = (x, y, rect) =>
       x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    /*
+     * 弹窗打开时还有 scale(.72)→1 的入场动画；保留区必须用不受 transform
+     * 影响的最终几何，否则动画未结束就往底部划会按缩小后的矩形误关。
+     */
+    const socialPopoverBox = (popover) => {
+      const style = window.getComputedStyle(popover);
+      const left = parseFloat(style.left);
+      const top = parseFloat(style.top);
+      const width = parseFloat(style.width);
+      const height = parseFloat(style.height);
+      if ([left, top, width, height].every(Number.isFinite)) {
+        return { left, right: left + width, top, bottom: top + height };
+      }
+      return popover.getBoundingClientRect();
+    };
     const socialPointInStayZone = (link, x, y) => {
       if (pointInRect(x, y, socialExitZone(link))) return true;
       const popover = link.querySelector(".social-popover.is-open");
-      return Boolean(popover && pointInRect(x, y, popover.getBoundingClientRect()));
+      return Boolean(
+        popover &&
+        pointInRect(x, y, expandSocialExitRect(link, socialPopoverBox(popover)))
+      );
     };
     const setActiveSocialHover = (link) => {
       if (activeSocialHoverLink && activeSocialHoverLink !== link) {
