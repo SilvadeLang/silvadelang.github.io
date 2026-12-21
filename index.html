@@ -2138,6 +2138,24 @@
       transition: color .25s var(--ease-default), background-color .25s var(--ease-default);
     }
     .social-link + .social-link { border-left: 1px solid var(--line); }
+    /*
+     * 社媒卡片的悬停保留区（桌面鼠标）：QQ 除右缘外扩 1cm；
+     * 其余三张卡片除左缘外扩 1cm。透明伪元素仍属于本卡，因此不改变布局，
+     * 也让 hover 高亮与弹窗的 pointerleave 边界一起延后。
+     */
+    @media (hover: hover) and (pointer: fine) and (min-width: 801px) {
+      .social-link::after {
+        content: "";
+        position: absolute;
+        pointer-events: auto;
+      }
+      .social-link[data-social="qq"]::after {
+        inset: -1cm 0 -1cm -1cm;
+      }
+      .social-link:not([data-social="qq"])::after {
+        inset: -1cm -1cm -1cm 0;
+      }
+    }
         .social-link.is-popover-open { color: var(--ink); background: var(--ice);
     }
     @media (hover: hover) {
@@ -2271,7 +2289,7 @@
       margin: 0;
       padding: 0;
       list-style: none;
-      font-size: .88rem;
+      font-size: 1rem;
     }
     .social-other-list li {
       display: flex;
@@ -2293,7 +2311,7 @@
       color: var(--ink);
       font-family: var(--serif-display);
       font-variant-numeric: lining-nums;
-      font-size: .82rem;
+      font-size: 1.05rem;
       font-weight: 600;
       letter-spacing: 0;
       text-transform: none;
@@ -2951,8 +2969,8 @@
       .social .section-heading h2 { font-size: clamp(2.15rem, 8.4vw, 3.1rem); }
       /* 只缩四宫格里的主文字，不要影响弹窗里的列表（弹窗另有字号） */
       .social-link > strong { font-size: 1.35rem; white-space: nowrap; }
-      .social-other-list { font-size: .82rem; }
-      .social-other-list strong { font-size: .78rem; }
+      .social-other-list { font-size: .92rem; }
+      .social-other-list strong { font-size: .96rem; }
       .social-grid { grid-template-columns: repeat(2, 1fr); }
       .social-link:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
       .social-link:nth-child(4) { border-top: 1px solid var(--line); }
@@ -4012,7 +4030,7 @@
             <span>Designed for a quiet, blue-edged world.</span>
             <span class="footer-sign">
               <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-              <span>Last updated 15/12/2026 · v3.1</span>
+              <span>Last updated 21/12/2026 · v3.1</span>
               <!--
                 签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
                 （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
@@ -4247,39 +4265,41 @@
           {
             id: "set-01",
             title: "2026 Snapshots",
-            count: 18,
+            count: 17,
             /*
-             * 2026-12-15：两张上海新照插到最前，原 01–16 顺延为 03–18。
-             * 封面仍是槟城市政厅面具照（原 16 → 现 18）；其余堆叠层原 01 / 02 / 04
-             * 顺延后为 03 / 04 / 06，即 [18, 3, 4, 6]。
+             * 2026-12-15 最终顺序：删掉上轮编号 14（原嘉兴第 5 张），再把上轮 01 / 02
+             * 两张新照移到末尾（现 16 / 17）。原 01–07 → 现 01–07；原 08–11 → 现 08–11；
+             * 原 13–16 → 现 12–15；封面仍是槟城市政厅面具照（原 16 → 现 15），
+             * 堆叠顺序为 [15, 1, 2, 4]。
              */
-            stackOrder: [18, 3, 4, 6],
-            stackFocusByIndex: { 18: "68% 70%" },
+            stackOrder: [15, 1, 2, 4],
+            stackFocusByIndex: { 15: "68% 70%" },
             /*
              * 第三层左下角地点，按照片编号一一对应；后续 Snapshots 也用同一字段，
              * 后续新增相册时按“片号: 地点”顺序填入 detailLocations 即可。
              */
             detailLocations: [
               "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI",
-              "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI", "SHANGHAI",
-              "JIAXING", "JIAXING", "JIAXING", "JIAXING", "JIAXING",
+              "SHANGHAI", "SHANGHAI", "SHANGHAI",
+              "JIAXING", "JIAXING", "JIAXING", "JIAXING",
               "SHANGHAI",
-              "PENANG", "PENANG", "PENANG"
+              "PENANG", "PENANG", "PENANG",
+              "SHANGHAI", "SHANGHAI"
             ],
             /*
-             * 新 01 / 02 是竖图，恰好铺满 3:4 缩略图；旧 01–16 顺延为 03–18：
-             * 原 08 → 新 10 居中；原 09–12 为竖版人像；原 13–15 → 新 15–17 人物偏左；
-             * 原 16 → 新 18 为竖图且人物偏右下，竖条裁切时向下带一点。
+             * 原 08 → 现 08 居中；原 13–15 → 现 12–14 人物偏左；
+             * 原 16 → 现 15 为竖图且人物偏右下，竖条裁切时向下带一点；
+             * 末尾 16 / 17 是竖图，恰好铺满 3:4 缩略图。
              */
             credits: [
-              null, null,
               null, null, null, null, null, null, null,
               { focus: "50% 50%" },
-              null, null, null, null,
+              null, null, null,
               { focus: "40% 50%" },
               { focus: "42% 50%" },
               { focus: "34% 50%" },
-              { focus: "68% 62%" }
+              { focus: "68% 62%" },
+              null, null
             ]
           },
           {
@@ -8538,6 +8558,19 @@
       link.setAttribute("aria-expanded", open ? "true" : "false");
       link.querySelector(".social-popover")?.classList.toggle("is-open", open);
     };
+    /*
+     * 卡片与弹窗各有一条 pointerleave；但真正的离场边界以 link:hover 为准。
+     * CSS ::after 已把 QQ / 其他卡片的保留区分别外扩 1cm，所以 120ms 后
+     * 指针仍落在卡片或它的透明扩展区里，就继续保留弹窗。
+     */
+    const scheduleSocialClose = (link) => {
+      window.clearTimeout(socialCloseTimer);
+      socialCloseTimer = window.setTimeout(() => {
+        socialCloseTimer = 0;
+        if (socialHoverQuery.matches && link.matches(":hover")) return;
+        setSocialPopover(link, false);
+      }, 120);
+    };
 
     socialPopoverLinks.forEach((link) => {
       const popover = link.querySelector(".social-popover");
@@ -8551,15 +8584,11 @@
         setSocialPopover(link, true);
       });
       link.addEventListener("pointerleave", () => {
-        if (socialHoverQuery.matches) {
-          socialCloseTimer = window.setTimeout(() => setSocialPopover(link, false), 120);
-        }
+        if (socialHoverQuery.matches) scheduleSocialClose(link);
       });
       popover?.addEventListener("pointerenter", () => window.clearTimeout(socialCloseTimer));
       popover?.addEventListener("pointerleave", () => {
-        if (socialHoverQuery.matches) {
-          socialCloseTimer = window.setTimeout(() => setSocialPopover(link, false), 120);
-        }
+        if (socialHoverQuery.matches) scheduleSocialClose(link);
       });
       link.addEventListener("click", (event) => {
         if (socialHoverQuery.matches) return;
