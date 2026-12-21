@@ -2240,6 +2240,20 @@
       pointer-events: auto;
       transform: translateY(0) scale(1);
     }
+    /*
+     * 在已打开的社媒弹窗里按下鼠标开始拖选时，只允许选中弹窗内文字；
+     * 拖出弹窗不能把底层页面正文 / 图片文字一起带入选区。
+     */
+    html.is-social-selecting,
+    html.is-social-selecting body {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+    }
+    html.is-social-selecting .social-popover,
+    html.is-social-selecting .social-popover * {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+    }
     .social-popover img {
       width: min(100%, var(--qq-image-size, 100%));
       height: auto;
@@ -8470,6 +8484,10 @@
     const socialCardLinks = [...document.querySelectorAll(".social-link")];
     const SOCIAL_CM_PX = 37.7952755906;
     let activeSocialHoverLink = null;
+    let socialSelectionLink = null;
+    let socialSelectionOrigin = null;
+    let socialSelectionMoved = false;
+    let socialSuppressNextClick = false;
     let socialPointer = { x: -Infinity, y: -Infinity };
     /*
      * 进场只认原来的卡片矩形；指针已经进入卡片后才启用离场保留区：
@@ -8551,6 +8569,10 @@
     const closeSocialPopovers = (except = null) => {
       socialPopoverLinks.forEach((link) => {
         if (link === except) return;
+        if (socialSelectionLink === link) {
+          socialSelectionLink = null;
+          document.documentElement.classList.remove("is-social-selecting");
+        }
         link.classList.remove("is-hover-held");
         if (activeSocialHoverLink === link) activeSocialHoverLink = null;
         link.classList.remove("is-popover-open");
@@ -8602,6 +8624,10 @@
       link.setAttribute("aria-expanded", open ? "true" : "false");
       link.querySelector(".social-popover")?.classList.toggle("is-open", open);
       if (!open) {
+        if (socialSelectionLink === link) {
+          socialSelectionLink = null;
+          document.documentElement.classList.remove("is-social-selecting");
+        }
         link.classList.remove("is-hover-held");
         if (activeSocialHoverLink === link) activeSocialHoverLink = null;
       }
@@ -8611,6 +8637,7 @@
      * 就继续保留。指针一旦离开整个保留区，pointermove 会立即摘掉 is-hover-held。
      */
     const scheduleSocialClose = (link) => {
+      if (socialSelectionLink === link) return;
       window.clearTimeout(socialCloseTimer);
       socialCloseTimer = window.setTimeout(() => {
         socialCloseTimer = 0;
@@ -8625,7 +8652,7 @@
 
     socialCardLinks.forEach((link) => {
       link.addEventListener("pointerenter", (event) => {
-        if (!socialHoverQuery.matches) return;
+        if (!socialHoverQuery.matches || socialSelectionLink) return;
         socialPointer = { x: event.clientX, y: event.clientY };
         setActiveSocialHover(link);
       });
@@ -8634,6 +8661,14 @@
       if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       socialPointer = { x: event.clientX, y: event.clientY };
       if (!socialHoverQuery.matches || !activeSocialHoverLink) return;
+      if (socialSelectionLink) {
+        if (
+          !socialSelectionMoved &&
+          socialSelectionOrigin &&
+          Math.hypot(event.clientX - socialSelectionOrigin.x, event.clientY - socialSelectionOrigin.y) >= 4
+        ) socialSelectionMoved = true;
+        return;
+      }
       if (socialPointInStayZone(activeSocialHoverLink, event.clientX, event.clientY)) return;
       const leaving = activeSocialHoverLink;
       activeSocialHoverLink = null;
@@ -8644,7 +8679,7 @@
     socialPopoverLinks.forEach((link) => {
       const popover = link.querySelector(".social-popover");
       link.addEventListener("pointerenter", () => {
-        if (!socialHoverQuery.matches) return;
+        if (!socialHoverQuery.matches || socialSelectionLink) return;
         /* 翻页 / 滚动过程中指针会扫过卡片，这时先记下，等页面停稳再开 */
         if (document.documentElement.classList.contains("is-scrolling")) {
           pendingSocialLink = link;
@@ -8659,6 +8694,19 @@
       popover?.addEventListener("pointerleave", () => {
         if (socialHoverQuery.matches) scheduleSocialClose(link);
       });
+      popover?.addEventListener("pointerdown", (event) => {
+        if (!socialHoverQuery.matches || event.button !== 0) return;
+        if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        if (!link.classList.contains("is-popover-open")) return;
+        socialPointer = { x: event.clientX, y: event.clientY };
+        socialSelectionLink = link;
+        socialSelectionOrigin = { x: event.clientX, y: event.clientY };
+        socialSelectionMoved = false;
+        window.clearTimeout(socialCloseTimer);
+        socialCloseTimer = 0;
+        setActiveSocialHover(link);
+        document.documentElement.classList.add("is-social-selecting");
+      }, { capture: true });
       link.addEventListener("click", (event) => {
         if (socialHoverQuery.matches) return;
         event.preventDefault();
@@ -8671,6 +8719,27 @@
         }
       });
     });
+    const finishSocialSelection = (event) => {
+      if (!socialSelectionLink) return;
+      const wasDrag = socialSelectionMoved && event?.type === "pointerup";
+      socialSelectionLink = null;
+      socialSelectionOrigin = null;
+      socialSelectionMoved = false;
+      document.documentElement.classList.remove("is-social-selecting");
+      if (wasDrag) {
+        socialSuppressNextClick = true;
+        window.setTimeout(() => { socialSuppressNextClick = false; }, 0);
+      }
+    };
+    window.addEventListener("pointerup", finishSocialSelection, { passive: true });
+    window.addEventListener("pointercancel", finishSocialSelection, { passive: true });
+    window.addEventListener("blur", finishSocialSelection, { passive: true });
+    document.addEventListener("click", (event) => {
+      if (!socialSuppressNextClick) return;
+      socialSuppressNextClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
     document.addEventListener("click", (event) => {
       if (!socialPopoverLinks.some((link) => link.contains(event.target))) closeSocialPopovers();
     });
