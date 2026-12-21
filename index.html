@@ -405,7 +405,7 @@
       .hero.is-edge-motion .hero-content,
       .hero.is-edge-motion .scroll-cue,
       .social.is-edge-motion > .section-inner,
-      .social.is-edge-motion > .site-legal {
+      .social.is-edge-motion > .footer {
         transform: translate3d(0, var(--edge-overshoot, 0px), 0);
         transition: none;
         will-change: transform;
@@ -2325,7 +2325,8 @@
     .footer {
       display: flex;
       justify-content: space-between;
-      gap: 1rem;
+      align-items: flex-end;
+      gap: 1.5rem;
       margin-top: 4rem;
       color: #6e818c;
       font-size: .7rem;
@@ -2333,12 +2334,13 @@
       font-variant-numeric: lining-nums tabular-nums;
     }
     /*
-     * 页脚右列：上面一行是归档说明，下面跟上签名。
+     * 页脚右列：签名图在上，最近更新日期在下。
      * 签名是透明底 PNG，直接放在深色页面上，不需要额外底色。
      */
     .footer-sign {
       display: flex;
       flex-direction: column;
+      flex: 0 0 auto;
       align-items: flex-end;
       gap: .9rem;
       text-align: right;
@@ -2349,16 +2351,14 @@
       opacity: .92;
     }
     /*
-     * 页面最末尾的版权声明：中文一行、英文一行，浅灰小字压在页脚下面。
-     * 桌面版每一页都是一屏，社交页就是最后一屏，所以这条在这一屏里绝对定位、
-     * 钉在页面最底端（见下面 @media (min-width: 801px) 那段）；手机端是长滚动，
-     * 它本来就是最后一个元素，保持正常文档流即可。
+     * 版权声明位于页脚左列：中文在上、英文在下，两行都以左边缘对齐。
+     * 桌面档把整个页脚钉在社交页底部；手机档留在正常文档流里。
      */
     .site-legal {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: .3rem 1.4rem;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: .25rem;
       margin: 0;
       color: #7b8d97;
       font-size: .68rem;
@@ -2368,27 +2368,27 @@
     .site-legal-en { color: #6e818c; }
     @media (min-width: 801px) {
       /*
-       * 钉底：左右留白和上下留白都跟着 .section 的 padding 走，
-       * max-width + margin auto 让它的宽度和 .section-inner 对齐，
-       * 这样这行字和上面的标题、社媒卡片是同一条竖线。
+       * 页脚移出正文流后，给社交页正文保留原来的底部节奏，标题和卡片不跟着上下跳。
        */
-      .social .site-legal {
+      .social > .section-inner { padding-bottom: 11.23rem; }
+      /*
+       * 整个页脚钉在页面底部：左列版权两行，右列签名图 + 日期。
+       * 宽屏时 left/right + max-width + auto margin 让页脚和上方内容共用左右边线。
+       * z-index 留在 0，内容层里的社媒弹窗仍会盖在页脚上面。
+       */
+      .social > .footer {
         position: absolute;
         left: clamp(1.3rem, 6vw, 6rem);
         right: clamp(1.3rem, 6vw, 6rem);
         bottom: clamp(1rem, 2.6vh, 1.9rem);
         max-width: 1250px;
         margin: 0 auto;
-        /*
-         * 层叠（2026-09-18 改）：原地写作 z-index:2，本意是"内容长时别被盖住"，
-         * 结果社媒弹窗（.social-popover 是 z-index:20，但它是 .section-inner 的
-         * 后代、被关在那个 z-index:1 的层叠上下文里）永远打不过它 —— QQ 二维码
-         * 向下展开到页面底部时，这行小字就浮在二维码上面。
-         * 降到 0：内容层（连弹窗）回到上面；这行字本身仍然是钉底可见的
-         * （它下面只有 section 底色，没有别的元素跟它抢）。
-         */
         z-index: 0;
       }
+    }
+    /* 较窄桌面档：右下角有固定的回顶圆钮，给页脚右列让出同一块安全区。 */
+    @media (min-width: 801px) and (max-width: 1499px) {
+      .social > .footer { padding-right: 3.25rem; }
     }
 
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease-default), transform .7s var(--ease-default); }
@@ -2998,19 +2998,24 @@
         opacity: .9;
         transform: none;
       }
-      /* 手机端页脚是上下排：标语、归档说明、签名一条右边缘对齐（跟桌面端右列一致） */
-      .footer { flex-direction: column; text-align: right; }
+      /* 手机端页脚上下排：签名图、日期在上，版权声明在下，全部统一右对齐。 */
+      .footer {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1.2rem;
+        text-align: right;
+      }
       .footer-sign {
+        order: 1;
+        align-self: flex-end;
         align-items: flex-end;
         text-align: right;
         gap: .8rem;
       }
       .footer-signature { width: 8.2rem; }
-      /* 版权声明跟着页脚一起右对齐，中英各占一行 */
       .site-legal {
-        flex-direction: column;
+        order: 2;
         align-items: flex-end;
-        gap: .25rem;
         text-align: right;
       }
       .home-return {
@@ -4031,31 +4036,23 @@
               </div>
             </div>
           </div>
-          <footer class="footer">
-            <span>Designed for a quiet, blue-edged world.</span>
-            <span class="footer-sign">
-              <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-              <span>Last updated 21/12/2026 · v3.1</span>
-              <!--
-                签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
-                （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
-                宽高属性留着占位，图没来也不会让页脚抽动。
-              -->
-              <img class="footer-signature" data-signature-src="assets/silvade-signature.png" alt="Silvade 签名" width="600" height="328" loading="lazy" decoding="async">
-            </span>
-          </footer>
         </div>
-        <!--
-          版权声明（2026-09-17）
-          必须是 .section 的直接子元素：桌面档靠 position:absolute 钉在尾页最底端，
-          而 .social > .section-inner 为了压住背景大字是 position:relative 的 ——
-          放在里面的话，定位基准就变成"内容块"而不是"整页"，这行字会跟着内容
-          一起浮到页面中间去。手机档它走正常文档流，放在这儿位置和以前一样。
-        -->
-        <p class="site-legal">
-          <span>作品版权归作者所有，仅作展示，禁止转载/商用。</span>
-          <span class="site-legal-en">All works remain the property of their authors. Display only — reposting and commercial use are prohibited.</span>
-        </p>
+        <footer class="footer">
+          <div class="site-legal">
+            <span>作品版权归作者所有，仅作展示，禁止转载/商用。</span>
+            <span class="site-legal-en">All works remain the property of their authors. Display only — reposting and commercial use are prohibited.</span>
+          </div>
+          <div class="footer-sign">
+            <!--
+              签名图（209KB PNG）的 src 交给脚本写：桌面端走图像加载闸门
+              （滚动期间不下载、停稳再补），手机端照旧 loading="lazy"。
+              宽高属性留着占位，图没来也不会让页脚抽动。
+            -->
+            <img class="footer-signature" data-signature-src="assets/silvade-signature.png" alt="Silvade 签名" width="600" height="328" loading="lazy" decoding="async">
+            <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
+            <span>Last updated 21/12/2026 · v3.1</span>
+          </div>
+        </footer>
       </section>
     </main>
   </div>
