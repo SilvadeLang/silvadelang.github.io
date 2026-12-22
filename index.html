@@ -4050,7 +4050,7 @@
             -->
             <img class="footer-signature" data-signature-src="assets/silvade-signature.png" alt="Silvade 签名" width="600" height="328" loading="lazy" decoding="async">
             <!-- 最近更新日期：以后每次改完站点顺手把这里改成当天（日/月/年） -->
-            <span>Last updated 21/12/2026 · v3.1</span>
+            <span>Last updated 23/12/2026 · v3.1</span>
           </div>
         </footer>
       </section>
@@ -4267,15 +4267,13 @@
           {
             id: "set-01",
             title: "2026 Snapshots",
-            count: 17,
+            count: 19,
             /*
-             * 2026-12-15 最终顺序：删掉上轮编号 14（原嘉兴第 5 张），再把上轮 01 / 02
-             * 两张新照移到末尾（现 16 / 17）。原 01–07 → 现 01–07；原 08–11 → 现 08–11；
-             * 原 13–16 → 现 12–15；封面仍是槟城市政厅面具照（原 16 → 现 15），
-             * 堆叠顺序为 [15, 1, 2, 4]。
+             * 2026-12-23：新增 18 / 19（原 19.JPG / 20.png，地点上海）；
+             * 19 号拿刀照作为相册封面，第一层堆叠顺序为 [19, 1, 2, 4]。
              */
-            stackOrder: [15, 1, 2, 4],
-            stackFocusByIndex: { 15: "68% 70%" },
+            stackOrder: [19, 1, 2, 4],
+            stackFocusByIndex: { 19: "50% 42%" },
             /*
              * 第三层左下角地点，按照片编号一一对应；后续 Snapshots 也用同一字段，
              * 后续新增相册时按“片号: 地点”顺序填入 detailLocations 即可。
@@ -4286,12 +4284,14 @@
               "JIAXING", "JIAXING", "JIAXING", "JIAXING",
               "SHANGHAI",
               "PENANG", "PENANG", "PENANG",
+              "SHANGHAI", "SHANGHAI",
               "SHANGHAI", "SHANGHAI"
             ],
             /*
              * 原 08 → 现 08 居中；原 13–15 → 现 12–14 人物偏左；
              * 原 16 → 现 15 为竖图且人物偏右下，竖条裁切时向下带一点；
-             * 末尾 16 / 17 是竖图，恰好铺满 3:4 缩略图。
+             * 16 / 17 是竖图，恰好铺满 3:4 缩略图；18 为 3:4 原比例，
+             * 19 为 2:3 拿刀竖照，取景略向上保留头部和刀身。
              */
             credits: [
               null, null, null, null, null, null, null,
@@ -4301,7 +4301,9 @@
               { focus: "42% 50%" },
               { focus: "34% 50%" },
               { focus: "68% 62%" },
-              null, null
+              null, null,
+              null,
+              { focus: "50% 42%" }
             ]
           },
           {
